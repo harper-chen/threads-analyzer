@@ -1,0 +1,29 @@
+# One-command start:
+#   cp .env.example .env   # fill in Supabase keys
+#   docker compose up --build
+# -> web on http://localhost:3000, worker polling Supabase for queued jobs.
+#
+# Offline demo without Supabase:
+#   docker compose run --rm worker python -m threads_analyzer analyze demo_brand --source mock
+
+services:
+  worker:
+    build:
+      context: .
+      dockerfile: Dockerfile.worker
+    env_file: .env
+    volumes:
+      - ./data/cache:/app/data/cache
+      - ./reports:/app/reports
+    restart: unless-stopped
+
+  web:
+    image: node:20-alpine
+    working_dir: /app
+    command: sh -c "npm install && npm run dev -- -H 0.0.0.0"
+    env_file: .env
+    ports:
+      - "3000:3000"
+    volumes:
+      - ./:/app
+      - /app/node_modules

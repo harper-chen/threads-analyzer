@@ -1,0 +1,37 @@
+{
+  "require": [
+    ["ScheduledServerJS", "handle", null, [{
+      "__bbox": {
+        "result": {
+          "data": {
+            "mediaData": {
+              "edges": [
+                {"node": {"thread_items": [{"post": {
+                  "pk": "3500000000000000001", "code": "DAbc001", "taken_at": 1764000000,
+                  "user": {"username": "demo_brand"},
+                  "caption": {"text": "第一篇測試貼文 #測試 你們覺得呢？"},
+                  "like_count": 120,
+                  "text_post_app_info": {"direct_reply_count": 14, "repost_count": 3, "quote_count": 1}
+                }}]}},
+                {"node": {"thread_items": [{"post": {
+                  "pk": "3500000000000000002", "code": "DAbc002", "taken_at": 1763900000,
+                  "user": {"username": "demo_brand"},
+                  "caption": null,
+                  "like_count": 45,
+                  "text_post_app_info": {"direct_reply_count": null, "repost_count": 0}
+                }}]}},
+                {"node": {"thread_items": [{"post": {
+                  "pk": "3500000000000000099", "code": "DOther99", "taken_at": 1763800000,
+                  "user": {"username": "someone_else"},
+                  "caption": {"text": "被轉發的別人貼文，不應計入"},
+                  "like_count": 9999,
+                  "text_post_app_info": {"direct_reply_count": 1, "repost_count": 1, "quote_count": 1}
+                }}]}}
+              ]
+            }
+          }
+        }
+      }
+    }]]
+  ]
+}

@@ -1,0 +1,236 @@
+"""Turn metrics into observations and actionable recommendations (rule-based + optional LLM)."""
+from __future__ import annotations
+
+import json
+import logging
+import re
+import urllib.error
+import urllib.request
+from typing import Any
+
+from .analysis import TYPE_LABELS
+from .config import Settings
+
+log = logging.getLogger("insights")
+
+HOUR_BANDS = [("清晨 00–05", range(0, 6)), ("早上 06–11", range(6, 12)), ("下午 12–17", range(12, 18)), ("晚上 18–23", range(18, 24))]
+MIN_N = 3
+MIN_EFFECT = 0.10  # differences below 10% vs the account average are treated as noise
+
+
+def _rel(a: float, b: float) -> float:
+    return (a / b - 1) if b else 0.0
+
+
+def _pct(a: float, b: float) -> str:
+    if not b:
+        return "—"
+    return f"{(a / b - 1) * 100:+.0f}%"
+
+
+def build_observations(summary: dict[str, Any], rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    ov = summary["overview"]
+    base = ov["avg_engagement_rate"]
+    obs: list[dict[str, Any]] = []
+
+    # 1. time-of-day band
+    bands = []
+    for label, hours in HOUR_BANDS:
+        rs = [r for r in rows if r["hour"] in hours]
+        if len(rs) >= MIN_N:
+            bands.append((label, len(rs), sum(r["engagement_rate"] for r in rs) / len(rs)))
+    if len(bands) >= 2:
+        best = max(bands, key=lambda b: b[2])
+        worst = min(bands, key=lambda b: b[2])
+        most = max(bands, key=lambda b: b[1])
+        strong = _rel(best[2], base) >= MIN_EFFECT
+        obs.append({
+            "id": "time_band", "strong": strong,
+            "title": f"{best[0]} 發文的互動率最高" if strong else "各時段互動率差異不大（<10%），時段不是主要因素",
+            "evidence": f"{best[0]} 共 {best[1]} 篇，平均互動率比全體 {_pct(best[2], base)}；{worst[0]} 最低（{_pct(worst[2], base)}）。"
+                        f"目前最常發文的時段是 {most[0]}（{most[1]} 篇）。",
+            "kind": "observation",
+            "hypothesis": "可能與受眾下班後滑手機的習慣有關（推測，需驗證）。",
+            "verify": f"接下來 2 週，同類型內容各在 {best[0]} 與 {most[0] if most[0] != best[0] else worst[0]} 發 4 篇，比較中位數互動率。",
+            "data": {"best": best[0], "worst": worst[0], "most_frequent": most[0]},
+        })
+
+    # 2. questions -> replies
+    q = summary["questions"]
+    if q["with_question"]["count"] >= MIN_N and q["without_question"]["count"] >= MIN_N:
+        a, b = q["with_question"]["avg_replies"], q["without_question"]["avg_replies"]
+        obs.append({
+            "id": "questions", "strong": _rel(a, b) >= MIN_EFFECT, "title": "結尾帶問句的貼文回覆數明顯較多" if a > b else "帶問句沒有帶來更多回覆",
+            "evidence": f"含問句 {q['with_question']['count']} 篇平均 {a} 則回覆，未含問句 {q['without_question']['count']} 篇平均 {b} 則（{_pct(a, b)}）。",
+            "kind": "observation",
+            "hypothesis": "明確邀請讀者表態，降低留言門檻（推測）。",
+            "verify": "同主題貼文隨機一半加入開放式問句，追蹤 2 週回覆數與回覆率。",
+            "data": {"with": a, "without": b},
+        })
+
+    # 3. length
+    buckets = [bk for bk in summary["length"]["by_bucket"] if bk["count"] >= MIN_N]
+    if len(buckets) >= 2:
+        best = max(buckets, key=lambda bk: bk["avg_engagement_rate"])
+        rho = summary["length"]["spearman_char_vs_interactions"]
+        strength = "幾乎沒有" if rho is None or abs(rho) < 0.1 else ("弱" if abs(rho) < 0.3 else ("中等" if abs(rho) < 0.5 else "強"))
+        strong = _rel(best["avg_engagement_rate"], base) >= MIN_EFFECT
+        obs.append({
+            "id": "length", "strong": strong,
+            "title": f"{best['label']} 的貼文表現最好" if strong else "篇幅長短對互動影響不大",
+            "evidence": f"{best['label']} 共 {best['count']} 篇，平均互動率比全體 {_pct(best['avg_engagement_rate'], base)}；"
+                        f"字數與加權互動的 Spearman 相關係數為 {rho}（{strength}相關）。",
+            "kind": "observation",
+            "hypothesis": "字數本身未必是原因，可能反映內容深度或主題差異（推測）。",
+            "verify": f"把同一主題寫成短版與 {best['label']} 兩種版本輪流發布，比較互動率。",
+            "data": {"best_bucket": best["label"], "spearman": rho},
+        })
+
+    # 4. post type
+    types = [t for t in summary["post_types"] if t["count"] >= MIN_N]
+    if len(types) >= 2:
+        best = max(types, key=lambda t: t["avg_engagement_rate"])
+        worst = min(types, key=lambda t: t["avg_engagement_rate"])
+        strong = _rel(best["avg_engagement_rate"], worst["avg_engagement_rate"]) >= 2 * MIN_EFFECT
+        obs.append({
+            "id": "post_type", "strong": strong, "title": f"「{TYPE_LABELS[best['key']]}」貼文互動最好，「{TYPE_LABELS[worst['key']]}」最差",
+            "evidence": f"{TYPE_LABELS[best['key']]} {best['count']} 篇（{_pct(best['avg_engagement_rate'], base)}），"
+                        f"{TYPE_LABELS[worst['key']]} {worst['count']} 篇（{_pct(worst['avg_engagement_rate'], base)}）。",
+            "kind": "observation",
+            "hypothesis": "外部連結可能把讀者帶離 Threads，或被演算法降低觸及（推測）。" if worst["key"] == "with_link" else "類型差異可能與主題混在一起，需控制主題再比較（推測）。",
+            "verify": "連結改放第一則留言，正文保持純文字，比較 2 週互動率。" if worst["key"] == "with_link" else "固定主題，只改變貼文類型做 A/B 比較。",
+            "data": {"best": best["key"], "worst": worst["key"]},
+        })
+
+    # 5. keywords
+    kws = [k for k in summary["keywords"] if k["count"] >= MIN_N]
+    if len(kws) >= 3:
+        hi = max(kws, key=lambda k: k["lift"])
+        lo = min(kws, key=lambda k: k["lift"])
+        obs.append({
+            "id": "keywords", "strong": hi["lift"] >= 1 + MIN_EFFECT, "title": f"提到「{hi['keyword']}」的貼文互動較高",
+            "evidence": f"「{hi['keyword']}」出現在 {hi['count']} 篇，互動率為平均的 {hi['lift']} 倍；「{lo['keyword']}」{lo['count']} 篇只有 {lo['lift']} 倍。",
+            "kind": "observation",
+            "hypothesis": "此主題可能更貼近受眾需求（推測，關鍵詞為雙字切分，需人工確認語意）。",
+            "verify": "下個月把該主題比例提高到 30%，觀察整體互動率是否上升。",
+            "data": {"high": hi["keyword"], "low": lo["keyword"]},
+        })
+
+    # 6. outliers
+    if summary["outliers"]["count"]:
+        ids = summary["outliers"]["post_ids"]
+        obs.append({
+            "id": "outliers", "strong": True, "title": f"有 {len(ids)} 篇爆文拉高平均",
+            "evidence": f"平均 like 含爆文為 {ov['avg_likes']}、排除後為 {ov['avg_likes_excl_outliers']}；中位數 {ov['median_likes']} 更能代表一般表現。",
+            "kind": "observation",
+            "hypothesis": "爆文通常有外部轉發或時事因素（推測）。",
+            "verify": "逐篇檢查爆文的轉發來源與發文當天事件，判斷是否可複製。",
+            "data": {"post_ids": ids},
+        })
+    obs.sort(key=lambda o: not o.get("strong", True))
+    return obs
+
+
+_PLAYBOOK = {
+    "time_band": ("把主要內容集中在 {best} 發布", "P1", "第 1–2 週"),
+    "questions": ("每篇結尾加一個具體、好回答的問題", "P1", "第 1 週起"),
+    "length": ("以 {best_bucket} 作為預設篇幅", "P2", "第 2–3 週"),
+    "post_type": ("減少「{worst_label}」貼文，連結改放留言", "P2", "第 2 週起"),
+    "keywords": ("增加「{high}」相關主題的比例", "P2", "第 3–4 週"),
+    "outliers": ("拆解爆文，整理成可重複使用的內容模板", "P3", "第 4 週"),
+}
+
+
+def rule_based_recommendations(observations: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    recs = []
+    for o in observations:
+        if o["id"] not in _PLAYBOOK or not o.get("strong", True):
+            continue
+        tmpl, prio, when = _PLAYBOOK[o["id"]]
+        data = dict(o["data"])
+        if "worst" in data:
+            data["worst_label"] = TYPE_LABELS.get(data["worst"], data["worst"])
+        recs.append({"title": tmpl.format(**data), "rationale": o["evidence"], "kind": "建議（依據觀察）",
+                     "verify": o["verify"], "priority": prio, "timeline": when})
+    recs.sort(key=lambda r: r["priority"])
+    return recs[:5]
+
+
+_LLM_PROMPT = """你是資深社群內容策略顧問。以下是某個 Threads 帳號的貼文分析結果（JSON）。
+請根據數據提出 3–5 點「具體可執行」的內容策略建議，使用繁體中文。
+
+規則：
+- 每點都必須引用 JSON 中的具體數字作為依據，不可編造數據。
+- 明確區分「觀察」（數據直接顯示）與「推測」（可能原因）。
+- 每點附一個可在 2–4 週內驗證的方法（例如 A/B 測試設計與成功指標）。
+- 標示優先級 P1/P2/P3 與執行時程。
+- 若資料來源是 mock 或樣本不足，要在 rationale 提醒。
+
+只輸出 JSON 陣列，不要其他文字。每個元素格式：
+{{"title": "...", "rationale": "...", "kind": "觀察|推測", "verify": "...", "priority": "P1|P2|P3", "timeline": "..."}}
+
+分析資料：
+{payload}
+"""
+
+
+def _compact_payload(summary: dict[str, Any], observations: list[dict[str, Any]], meta: dict[str, Any]) -> str:
+    groups = summary.get("groups", {})
+    compact = {
+        "meta": meta,
+        "overview": summary["overview"],
+        "top_posts": [{k: p[k] for k in ("text", "likes", "replies", "engagement_rate", "local_time")} for p in summary["top_posts"]],
+        "time_by_weekday": [{k: b[k] for k in ("label", "count", "avg_engagement_rate")} for b in summary["time"]["by_weekday"]],
+        "length": summary["length"],
+        "post_types": summary["post_types"],
+        "keywords": summary["keywords"][:10],
+        "group_analysis": {g: {"explanation": v.get("explanation"), "keywords": v.get("keywords")}
+                           for g, v in (groups.get("groups") or {}).items()},
+        "observations": [{k: o[k] for k in ("title", "evidence")} for o in observations],
+    }
+    return json.dumps(compact, ensure_ascii=False)
+
+
+def _post_json(url: str, body: dict, headers: dict, timeout: float = 60) -> dict:
+    req = urllib.request.Request(url, data=json.dumps(body).encode(), headers={"content-type": "application/json", **headers})
+    with urllib.request.urlopen(req, timeout=timeout) as resp:  # noqa: S310 - fixed https hosts
+        return json.loads(resp.read().decode())
+
+
+def _parse_recs(text: str) -> list[dict[str, Any]]:
+    m = re.search(r"\[.*\]", text, re.S)
+    if not m:
+        raise ValueError("LLM response contained no JSON array")
+    recs = json.loads(m.group(0))
+    required = {"title", "rationale", "verify", "priority", "timeline"}
+    recs = [r for r in recs if isinstance(r, dict) and required <= r.keys()]
+    if len(recs) < 3:
+        raise ValueError("LLM returned fewer than 3 valid recommendations")
+    return recs[:5]
+
+
+def llm_recommendations(summary: dict[str, Any], observations: list[dict[str, Any]], meta: dict[str, Any],
+                        settings: Settings) -> list[dict[str, Any]] | None:
+    """Return LLM recommendations, or None when no key is configured / the call fails."""
+    if not (settings.anthropic_api_key or settings.openai_api_key):
+        return None
+    prompt = _LLM_PROMPT.format(payload=_compact_payload(summary, observations, meta))
+    try:
+        if settings.anthropic_api_key:
+            data = _post_json("https://api.anthropic.com/v1/messages", {
+                "model": settings.llm_model or "claude-sonnet-5-5", "max_tokens": 2000,
+                "messages": [{"role": "user", "content": prompt}],
+            }, {"x-api-key": settings.anthropic_api_key, "anthropic-version": "2023-06-01"})
+            text = "".join(b.get("text", "") for b in data.get("content", []))
+        elif settings.openai_api_key:
+            data = _post_json("https://api.openai.com/v1/chat/completions", {
+                "model": settings.llm_model or "gpt-4o-mini",
+                "messages": [{"role": "user", "content": prompt}],
+            }, {"authorization": f"Bearer {settings.openai_api_key}"})
+            text = data["choices"][0]["message"]["content"]
+        else:
+            return None
+        return _parse_recs(text)
+    except (urllib.error.URLError, TimeoutError, ValueError, KeyError, json.JSONDecodeError) as exc:
+        log.warning("LLM recommendation failed, falling back to rules", extra={"ctx": {"error": str(exc)}})
+        return None

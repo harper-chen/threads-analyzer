@@ -1,0 +1,6 @@
+# Worker (Python 3.11+). Core analysis uses only the standard library;
+# these packages enable scraping, better Chinese tokenisation, timezone data and tests.
+playwright>=1.49,<2
+tzdata>=2024.1
+jieba>=0.42.1
+pytest>=8

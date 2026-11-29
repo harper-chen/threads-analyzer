@@ -1,0 +1,129 @@
+# Threads Analyzer：Threads 帳號貼文爬取與數據分析
+
+輸入一個 Threads 帳號名稱或網址 → 蒐集近期 ≥30 篇貼文 → 清理 → 互動分析、三群組 NLP、內容策略觀察與 LLM 建議 → 在登入後的 Dashboard 查看報告、比較多個帳號、匯出 CSV／JSON。
+
+- 開發前規格：[`docs/PRD.md`](docs/PRD.md)
+- AI 協作紀錄：[`AI_LOG.md`](AI_LOG.md)
+- 範例報告（mock 資料）：[`reports/demo_brand/report.html`](reports/demo_brand/report.html)、[`report.md`](reports/demo_brand/report.md)
+
+## 架構
+
+```
+┌───────────── Vercel ─────────────┐      ┌──────── Supabase ────────┐      ┌────── Worker（Docker）──────┐
+│ Next.js 15 (App Router)          │      │ Auth（Email/密碼、Magic Link）│      │ Python 3.11+                │
+│ - /login  登入／註冊              │◀────▶│ profiles                   │◀────▶│ 輪詢 queued 任務            │
+│ - /dashboard 建立/重跑/刪除任務    │ anon │ analysis_jobs  (RLS)       │ service│ cache → Playwright → API   │
+│ - /jobs/[id] 報告 + 圖表          │  key │ posts          (RLS)       │  role │   → mock fallback          │
+│ - /compare 多帳號比較             │      │ analysis_results (RLS)     │  key  │ 清理 → 分析 → NLP → LLM     │
+│ - /api/jobs/[id]/export CSV/JSON │      │ scrape_cache (僅 worker)    │      │ 寫回 posts / results        │
+└──────────────────────────────────┘      └────────────────────────────┘      └────────────────────────────┘
+```
+
+**為什麼把爬蟲放在獨立 Worker？** Playwright 需要完整的 Chromium，Vercel serverless function 有大小與執行時間限制，不適合長時間開瀏覽器。所以前端只負責「建立任務」，由 Worker 從 Supabase 佇列取件執行，兩邊透過資料表狀態（`queued → running → done/failed`）溝通。
+
+```
+threads-analyzer/
+├── docs/PRD.md                    # 開發前 PRD（含驗收標準）
+├── src/                           # Next.js 前端（部署到 Vercel）
+│   ├── app/                       # login、dashboard、jobs/[id]、compare、api/export
+│   ├── components/charts.tsx      # 無依賴 SVG 圖表
+│   ├── lib/                       # Supabase client、型別、格式化、CSV、username 正規化（含測試）
+│   └── middleware.ts              # 未登入導向 /login
+├── worker/threads_analyzer/       # Python：爬取、清理、分析、NLP、LLM、報告
+│   ├── sources/                   # playwright_scraper.py、threads_api.py、mock.py
+│   ├── fetch.py  cache.py         # 來源 fallback、retry、快取
+│   ├── cleaning.py analysis.py nlp.py insights.py report.py
+│   └── worker.py                  # Supabase 佇列 worker
+├── worker/tests/                  # pytest 單元測試 + fixtures 測試資料
+├── supabase/migrations/           # schema + RLS
+├── data/mock/                     # mock 資料集（demo_brand、rival_brand）
+├── reports/                       # 本機產出的範例報告
+├── Dockerfile.worker  docker-compose.yml  Makefile
+├── vercel.json  .env.example  package.json  requirements.txt
+```
+
+## 安裝
+
+需求：Node.js 20+、Python 3.11+、一個 Supabase 專案（免費方案即可）。
+
+```bash
+git clone <repo> && cd threads-analyzer
+cp .env.example .env          # 填入 Supabase URL / keys
+make install                  # pip install、playwright install chromium、npm install
+```
+
+### Supabase 設定
+1. 建立專案 → **SQL Editor** 貼上並執行 `supabase/migrations/20261130000000_init.sql`（或 `supabase db push`）。
+2. **Authentication → Providers**：啟用 Email（密碼與 Magic Link 皆可）。
+3. **Authentication → URL Configuration**：Site URL 設為 Vercel 網址，Redirect URLs 加入 `https://<你的網域>/auth/callback` 與 `http://localhost:3000/auth/callback`。
+
+## 執行
+
+| 目的 | 指令 |
+|---|---|
+| **離線示範（不需 Supabase）** | `make demo` → 開啟 `reports/demo_brand/report.html` |
+| 分析真實公開帳號（本機） | `cd worker && python -m threads_analyzer analyze https://www.threads.com/@帳號 --source playwright` |
+| 多帳號比較（本機） | `cd worker && python -m threads_analyzer compare demo_brand rival_brand --source mock` |
+| 一鍵啟動 Web + Worker | `docker compose up --build`（http://localhost:3000） |
+| 只跑 Worker | `make worker` |
+| 只跑前端 | `npm run dev` |
+| 測試 | `make test`（pytest 51 項 + Node 3 項） |
+
+CLI 參數：`--source auto|playwright|api|mock`、`--target 30`、`--force`（略過快取）、`--no-llm`。
+
+## 部署到 Vercel
+
+1. 將 repo 匯入 Vercel（Framework 自動偵測 Next.js，設定見 `vercel.json`）。
+2. 在 Vercel → Settings → Environment Variables 設定：
+
+| 變數 | 放哪裡 | 說明 |
+|---|---|---|
+| `NEXT_PUBLIC_SUPABASE_URL` | Vercel + Worker(`SUPABASE_URL`) | Supabase 專案 URL |
+| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Vercel | 公開 anon key，權限由 RLS 控管 |
+| `SUPABASE_SERVICE_ROLE_KEY` | **只放 Worker** | 可繞過 RLS，絕不可放前端或 Vercel |
+| `THREADS_ACCESS_TOKEN` | Worker（選填） | 官方 API 權杖，只能讀權杖擁有者的貼文 |
+| `ANTHROPIC_API_KEY` / `OPENAI_API_KEY` / `LLM_MODEL` | Worker（選填） | LLM 建議；未設定時自動改用規則式建議 |
+| `TIMEZONE`、`CACHE_TTL_HOURS`、`SCRAPE_*`、`RETRY_*`、`ALLOW_MOCK_FALLBACK` | Worker | 資料抓取設定，預設值見 `.env.example` |
+
+3. Worker 部署在任何能跑 Docker 的地方（Railway、Fly.io、Render、自己的 VM）：`docker build -f Dockerfile.worker -t threads-worker . && docker run --env-file .env threads-worker`。
+
+## 資料來源與合法性
+
+| 來源 | 取得方式 | 是否有曝光數 | 合法性說明 |
+|---|---|---|---|
+| **官方 Threads API**（建議正式使用） | `graph.threads.net` 的 `/me/threads` + `/{id}/insights` | ✅ 有 | Meta 官方授權途徑，但**只能讀取權杖擁有者自己的帳號** |
+| **Playwright 公開頁** | 開啟 `threads.com/@帳號`，讀取頁面自身載入的 JSON（內嵌 script + GraphQL 回應），分批捲動 | ❌ 無 | 只讀公開資料、不登入、不繞過登入牆／驗證碼、每批間隔 ≥1.5 秒。但 **Meta 服務條款原則上禁止未經許可的自動化蒐集**，因此僅適合作為作業／研究示範，正式商用請改用官方 API 或取得授權 |
+| **Mock 資料集** | 以 username 為種子產生的可重現資料 | ✅ 模擬 | 無合法性疑慮；報告、Dashboard、CSV 都會**明確標示為 mock** |
+
+**預設 fallback 順序（`--source auto`）**：快取 → 官方 API（有權杖時）→ Playwright → mock。每個來源失敗會 retry 3 次（2s／4s／8s 指數退避）並寫 log；若確認「帳號不存在」則直接失敗、**不會**改用 mock，避免產生誤導報告。
+
+**本次繳交的範例報告使用 mock 資料**：開發環境無法連線到 Threads，且公開頁爬取有上述條款風險，所以 `reports/` 內為 mock 資料的完整流程示範。爬蟲的 JSON 解析邏輯已用 `worker/tests/fixtures/threads_profile_payload.json` 測試；實際對真實帳號執行時，若 Threads 改版導致欄位不同，需更新 `playwright_scraper.py` 的 `_is_post_node`／`parse_post_node`。
+
+## 分析指標定義
+
+| 指標 | 定義 |
+|---|---|
+| 互動數 | like + reply + repost + quote |
+| 加權互動 | like + 2×reply + 3×repost + 3×quote（回覆與轉發代表更高投入，所以加權） |
+| 互動率（有曝光） | 加權互動 ÷ 曝光數（≥80% 貼文有曝光數時採用，個別缺值以中位數補並標記） |
+| 互動率（無曝光、有粉絲數） | 加權互動 ÷ 粉絲數 |
+| 相對互動指數（兩者皆無） | 加權互動 ÷ 該帳號加權互動中位數（1.0 = 一般水準） |
+| Top 5 | 依互動率排序前 5 篇 |
+| 異常值 | 加權互動 > Q3 + 1.5×IQR；報告同時提供「含／不含異常值」平均與中位數 |
+| 發文時間分布 | 轉為 `TIMEZONE`（預設 Asia/Taipei）後，統計星期、小時、星期×小時熱圖 |
+| 字數與互動 | 長度分組平均 + Spearman 等級相關（不受極端值影響） |
+| 關鍵字 | jieba 斷詞（未安裝時用 CJK 雙字詞）+ 英文單字；排除出現在 >30% 貼文的樣板詞；顯示「互動率倍數 lift」 |
+| 貼文類型 | 純文字／含連結／含 hashtag／含 mention／混合（兩種以上） |
+| 三群組 | like 與 reply 的百分位數平均 → 高／中／低三等分；每組 3–5 篇代表貼文；三組用**同一套**特徵（字數、問句、行動呼籲、hashtag、emoji、連結、mention、情緒詞）與同一組 TF-IDF 權重比較 |
+| 觀察強度 | 與全體差異 <10% 的發現標示為「差異不大」，**不**轉成建議，避免把雜訊當策略 |
+
+## 已知限制
+
+- **公開頁沒有曝光數**：用 Playwright 取得的資料，互動率分母只能用粉絲數或帳號中位數，跨帳號比較時頁面會提醒「基準不同不可直接比較」。
+- **未登入只看得到部分貼文**：Threads 對訪客可能顯示登入牆，取得篇數可能少於 30；系統會警示「分析信心較低」，<5 篇則任務失敗。
+- **爬蟲依賴頁面內部 JSON 結構**：Threads 改版可能讓解析失效，此時會 fallback 並在任務顯示原因。
+- **關鍵字斷詞**：未安裝 jieba 時使用雙字詞，會出現「管說」之類的切分碎片；`requirements.txt` 已包含 jieba。
+- **相關不等於因果**：所有發現都是相關性，報告中「觀察」與「推測」分開標示，並附驗證方法（A/B 測試設計）。
+- **樣本小**：30–60 篇的分組差異可能來自隨機波動，未做顯著性檢定；建議依「驗證方法」實測。
+- **LLM 建議**：只送彙總數據（不送原始貼文全文），並要求引用 JSON 中的數字；仍可能有不精確的描述，報告會標示來源為 LLM。
+- **前端未在本次開發環境完成 `next build`**：開發環境無法安裝 npm 套件，前端程式碼已通過 TypeScript 語法檢查與 Node 單元測試，部署前請先執行 `npm install && npm run build && npm run typecheck`。
