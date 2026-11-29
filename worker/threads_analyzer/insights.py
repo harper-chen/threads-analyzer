@@ -197,6 +197,41 @@ def _post_json(url: str, body: dict, headers: dict, timeout: float = 60) -> dict
         return json.loads(resp.read().decode())
 
 
+GEMINI_BASE = "https://generativelanguage.googleapis.com/v1beta"
+
+
+def _version_key(name: str) -> tuple:
+    nums = re.findall(r"\d+(?:\.\d+)?", name)
+    return tuple(float(n) for n in nums) or (0.0,)
+
+
+def pick_gemini_model(models: list[dict]) -> str:
+    """Choose the newest stable 'flash' model that supports generateContent."""
+    names = [m.get("name", "").removeprefix("models/") for m in models
+             if "generateContent" in (m.get("supportedGenerationMethods") or [])]
+    flash = [n for n in names if "flash" in n and not any(t in n for t in ("lite", "preview", "exp", "image", "tts", "live"))]
+    pool = flash or [n for n in names if "flash" in n] or names
+    if not pool:
+        raise ValueError("no Gemini model supports generateContent for this key")
+    return max(pool, key=_version_key)
+
+
+def _gemini_generate(prompt: str, settings: Settings) -> str:
+    key = {"x-goog-api-key": settings.gemini_api_key}
+    model = settings.llm_model
+    if not model:
+        req = urllib.request.Request(f"{GEMINI_BASE}/models?pageSize=200", headers=key)
+        with urllib.request.urlopen(req, timeout=30) as resp:  # noqa: S310 - fixed https host
+            model = pick_gemini_model(json.loads(resp.read().decode()).get("models", []))
+    log.info("calling Gemini", extra={"ctx": {"model": model}})
+    data = _post_json(f"{GEMINI_BASE}/models/{model}:generateContent", {
+        "contents": [{"parts": [{"text": prompt}]}],
+        "generationConfig": {"responseMimeType": "application/json", "temperature": 0.4},
+    }, key)
+    parts = data["candidates"][0]["content"]["parts"]
+    return "".join(p.get("text", "") for p in parts)
+
+
 def _parse_recs(text: str) -> list[dict[str, Any]]:
     m = re.search(r"\[.*\]", text, re.S)
     if not m:
@@ -212,7 +247,7 @@ def _parse_recs(text: str) -> list[dict[str, Any]]:
 def llm_recommendations(summary: dict[str, Any], observations: list[dict[str, Any]], meta: dict[str, Any],
                         settings: Settings) -> list[dict[str, Any]] | None:
     """Return LLM recommendations, or None when no key is configured / the call fails."""
-    if not (settings.anthropic_api_key or settings.openai_api_key):
+    if not (settings.anthropic_api_key or settings.openai_api_key or settings.gemini_api_key):
         return None
     prompt = _LLM_PROMPT.format(payload=_compact_payload(summary, observations, meta))
     try:
@@ -228,9 +263,11 @@ def llm_recommendations(summary: dict[str, Any], observations: list[dict[str, An
                 "messages": [{"role": "user", "content": prompt}],
             }, {"authorization": f"Bearer {settings.openai_api_key}"})
             text = data["choices"][0]["message"]["content"]
+        elif settings.gemini_api_key:
+            text = _gemini_generate(prompt, settings)
         else:
             return None
         return _parse_recs(text)
-    except (urllib.error.URLError, TimeoutError, ValueError, KeyError, json.JSONDecodeError) as exc:
+    except (urllib.error.URLError, TimeoutError, ValueError, KeyError, IndexError, json.JSONDecodeError) as exc:
         log.warning("LLM recommendation failed, falling back to rules", extra={"ctx": {"error": str(exc)}})
         return None

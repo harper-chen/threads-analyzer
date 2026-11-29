@@ -52,6 +52,7 @@ class Settings:
     # LLM (optional)
     anthropic_api_key: str | None = field(default_factory=lambda: os.getenv("ANTHROPIC_API_KEY") or None)
     openai_api_key: str | None = field(default_factory=lambda: os.getenv("OPENAI_API_KEY") or None)
+    gemini_api_key: str | None = field(default_factory=lambda: os.getenv("GEMINI_API_KEY") or None)
     llm_model: str | None = field(default_factory=lambda: os.getenv("LLM_MODEL") or None)
 
     # Supabase (worker mode only)
