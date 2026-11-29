@@ -2,14 +2,15 @@
 
 輸入一個 Threads 帳號名稱或網址 → 蒐集近期 ≥30 篇貼文 → 清理 → 互動分析、三群組 NLP、內容策略觀察與 LLM 建議 → 在登入後的 Dashboard 查看報告、比較多個帳號、匯出 CSV／JSON。
 
-- 開發前規格：[`docs/PRD.md`](docs/PRD.md)
+- **線上版**：https://threads-analyzer-seven.vercel.app（可自行註冊；新任務約 5–15 分鐘內由雲端 Worker 處理）
+- 開發前規格：[`docs/PRD.md`](docs/PRD.md)（含開發中需求變更紀錄）
 - AI 協作紀錄：[`AI_LOG.md`](AI_LOG.md)
 - 範例報告（mock 資料）：[`reports/demo_brand/report.html`](reports/demo_brand/report.html)、[`report.md`](reports/demo_brand/report.md)
 
 ## 架構
 
 ```
-┌───────────── Vercel ─────────────┐      ┌──────── Supabase ────────┐      ┌────── Worker（Docker）──────┐
+┌───────────── Vercel ─────────────┐      ┌──────── Supabase ────────┐      ┌─ Worker（GitHub Actions）─┐
 │ Next.js 15 (App Router)          │      │ Auth（Email/密碼、Magic Link）│      │ Python 3.11+                │
 │ - /login  登入／註冊              │◀────▶│ profiles                   │◀────▶│ 輪詢 queued 任務            │
 │ - /dashboard 建立/重跑/刪除任務    │ anon │ analysis_jobs  (RLS)       │ service│ cache → Playwright → API   │
@@ -20,6 +21,8 @@
 ```
 
 **為什麼把爬蟲放在獨立 Worker？** Playwright 需要完整的 Chromium，Vercel serverless function 有大小與執行時間限制，不適合長時間開瀏覽器。所以前端只負責「建立任務」，由 Worker 從 Supabase 佇列取件執行，兩邊透過資料表狀態（`queued → running → done/failed`）溝通。
+
+**Worker 部署方式**：正式環境使用 **GitHub Actions 排程**（`.github/workflows/worker.yml`），每 5–15 分鐘檢查一次佇列；沒有任務時約 10 秒結束，有任務才安裝 Playwright 並執行。也可以改用 Docker 常駐執行（`Dockerfile.worker`）。
 
 ```
 threads-analyzer/
@@ -67,7 +70,8 @@ make install                  # pip install、playwright install chromium、npm 
 | 一鍵啟動 Web + Worker | `docker compose up --build`（http://localhost:3000） |
 | 只跑 Worker | `make worker` |
 | 只跑前端 | `npm run dev` |
-| 測試 | `make test`（pytest 51 項 + Node 3 項） |
+| 測試 | `make test`（pytest 56 項 + Node 3 項） |
+| 手動觸發雲端 Worker | GitHub repo → Actions → Threads worker → Run workflow |
 
 CLI 參數：`--source auto|playwright|api|mock`、`--target 30`、`--force`（略過快取）、`--no-llm`。
 
@@ -82,10 +86,12 @@ CLI 參數：`--source auto|playwright|api|mock`、`--target 30`、`--force`（�
 | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Vercel | 公開 anon key，權限由 RLS 控管 |
 | `SUPABASE_SERVICE_ROLE_KEY` | **只放 Worker** | 可繞過 RLS，絕不可放前端或 Vercel |
 | `THREADS_ACCESS_TOKEN` | Worker（選填） | 官方 API 權杖，只能讀權杖擁有者的貼文 |
-| `ANTHROPIC_API_KEY` / `OPENAI_API_KEY` / `LLM_MODEL` | Worker（選填） | LLM 建議；未設定時自動改用規則式建議 |
+| `GEMINI_API_KEY` | Worker／GitHub Secrets（選填） | LLM 建議（目前線上版使用）；自動挑選最新的 flash 模型，忙碌或逾時會重試並換模型 |
+| `ANTHROPIC_API_KEY` / `OPENAI_API_KEY` / `LLM_MODEL` | Worker（選填） | 其他 LLM 供應商；全部未設定時自動改用規則式建議 |
 | `TIMEZONE`、`CACHE_TTL_HOURS`、`SCRAPE_*`、`RETRY_*`、`ALLOW_MOCK_FALLBACK` | Worker | 資料抓取設定，預設值見 `.env.example` |
 
-3. Worker 部署在任何能跑 Docker 的地方（Railway、Fly.io、Render、自己的 VM）：`docker build -f Dockerfile.worker -t threads-worker . && docker run --env-file .env threads-worker`。
+3. **Worker（GitHub Actions，目前使用）**：repo → Settings → Secrets and variables → Actions，新增 `SUPABASE_URL`、`SUPABASE_SERVICE_ROLE_KEY`、`GEMINI_API_KEY`。建議將 repo 設為 Public（Actions 分鐘數不限）；Private repo 請把排程改成每 30 分鐘，以免超過免費額度。
+4. **Worker（Docker，替代方案）**：部署在任何能跑 Docker 的地方（Railway、Fly.io、Render、自己的 VM）：`docker build -f Dockerfile.worker -t threads-worker . && docker run --env-file .env threads-worker`。
 
 ## 資料來源與合法性
 
@@ -97,7 +103,15 @@ CLI 參數：`--source auto|playwright|api|mock`、`--target 30`、`--force`（�
 
 **預設 fallback 順序（`--source auto`）**：快取 → 官方 API（有權杖時）→ Playwright → mock。每個來源失敗會 retry 3 次（2s／4s／8s 指數退避）並寫 log；若確認「帳號不存在」則直接失敗、**不會**改用 mock，避免產生誤導報告。
 
-**本次繳交的範例報告使用 mock 資料**：開發環境無法連線到 Threads，且公開頁爬取有上述條款風險，所以 `reports/` 內為 mock 資料的完整流程示範。爬蟲的 JSON 解析邏輯已用 `worker/tests/fixtures/threads_profile_payload.json` 測試；實際對真實帳號執行時，若 Threads 改版導致欄位不同，需更新 `playwright_scraper.py` 的 `_is_post_node`／`parse_post_node`。
+**實測結果**：以 Playwright 未登入爬取 3 個公開帳號，皆成功取得真實資料（由本機 Worker 執行；雲端 GitHub Actions Worker 已用 mock 任務驗證流程）：
+
+| 帳號 | 取得篇數 | 執行環境 |
+|---|---|---|
+| @kangyongcai | 15 篇 | 本機 |
+| @sunshingreenonion | 9 篇 | 本機 |
+| @eslite_global | 28 篇 | 本機 |
+
+三者都少於 30 篇，原因是 Threads 對未登入訪客顯示登入牆；為遵守「不登入、不繞過防護」的原則，系統不嘗試突破，而是在報告上標示「信心較低」。`reports/` 內的範例報告使用 mock 資料，用來展示 60 篇資料下的完整分析流程（含三群組分析）。若 Threads 改版導致欄位不同，需更新 `playwright_scraper.py` 的 `_is_post_node`／`parse_post_node`。
 
 ## 分析指標定義
 
@@ -120,10 +134,10 @@ CLI 參數：`--source auto|playwright|api|mock`、`--target 30`、`--force`（�
 ## 已知限制
 
 - **公開頁沒有曝光數**：用 Playwright 取得的資料，互動率分母只能用粉絲數或帳號中位數，跨帳號比較時頁面會提醒「基準不同不可直接比較」。
-- **未登入只看得到部分貼文**：Threads 對訪客可能顯示登入牆，取得篇數可能少於 30；系統會警示「分析信心較低」，<5 篇則任務失敗。
+- **未登入只看得到部分貼文（已實測）**：Threads 對訪客顯示登入牆，實測取得 9–28 篇，皆少於 30 篇；系統會警示「分析信心較低」，少於 9 篇時略過三群組分析，少於 5 篇則任務失敗。穩定取得 30 篇以上需使用官方 API（限帳號本人授權）。
 - **爬蟲依賴頁面內部 JSON 結構**：Threads 改版可能讓解析失效，此時會 fallback 並在任務顯示原因。
 - **關鍵字斷詞**：未安裝 jieba 時使用雙字詞，會出現「管說」之類的切分碎片；`requirements.txt` 已包含 jieba。
 - **相關不等於因果**：所有發現都是相關性，報告中「觀察」與「推測」分開標示，並附驗證方法（A/B 測試設計）。
 - **樣本小**：30–60 篇的分組差異可能來自隨機波動，未做顯著性檢定；建議依「驗證方法」實測。
-- **LLM 建議**：只送彙總數據（不送原始貼文全文），並要求引用 JSON 中的數字；仍可能有不精確的描述，報告會標示來源為 LLM。
-- **前端未在本次開發環境完成 `next build`**：開發環境無法安裝 npm 套件，前端程式碼已通過 TypeScript 語法檢查與 Node 單元測試，部署前請先執行 `npm install && npm run build && npm run typecheck`。
+- **LLM 建議**：只送彙總數據（不送原始貼文全文），並要求引用 JSON 中的數字；仍可能有不精確的描述，報告會標示來源為 LLM。Gemini 免費額度在尖峰時段可能回傳 503 或回應較慢，系統會重試並換模型，全部失敗時改用規則式建議。
+- **雲端 Worker 有延遲**：GitHub Actions 排程不保證準時，新任務約 5–15 分鐘內開始處理；需要立即處理時可手動執行 workflow。
