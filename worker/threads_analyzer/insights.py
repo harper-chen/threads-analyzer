@@ -238,7 +238,14 @@ def _gemini_generate(prompt: str, settings: Settings, sleep=time.sleep) -> str:
             candidates = _gemini_candidates(json.loads(resp.read().decode()).get("models", []))[:3]
     body = {
         "contents": [{"parts": [{"text": prompt}]}],
-        "generationConfig": {"responseMimeType": "application/json", "temperature": 0.4},
+        "generationConfig": {
+            "responseMimeType": "application/json",
+            "temperature": 0.4,
+            "maxOutputTokens": 4096,
+            # Gemini 3.x flash models "think" at MEDIUM by default, which made every call
+            # exceed 90 s. LOW is plenty for summarising an existing analysis.
+            "thinkingConfig": {"thinkingLevel": "LOW"},
+        },
     }
     last: Exception | None = None
     for model in candidates:
@@ -251,6 +258,9 @@ def _gemini_generate(prompt: str, settings: Settings, sleep=time.sleep) -> str:
             except urllib.error.HTTPError as exc:
                 last = exc
                 log.warning("Gemini call failed", extra={"ctx": {"model": model, "status": exc.code}})
+                if exc.code == 400 and "thinkingConfig" in body["generationConfig"]:
+                    body["generationConfig"].pop("thinkingConfig")  # model rejects thinkingLevel -> retry without it
+                    continue
                 if exc.code not in RETRYABLE:
                     break  # e.g. 404 model not available for this key -> next model
                 if attempt < 2:

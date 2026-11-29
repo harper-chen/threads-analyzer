@@ -59,3 +59,23 @@ def test_timeout_moves_to_next_model(monkeypatch):
     assert insights._gemini_generate("p", s, sleep=lambda x: None) == "[]"
     assert sum("3.8-flash:generate" in c for c in calls) == 1  # no waiting twice on a slow model
     assert any("3.5-flash:generate" in c for c in calls)
+
+
+def test_sends_low_thinking_and_drops_it_on_400(monkeypatch):
+    import io, json, urllib.error
+    from threads_analyzer import insights
+    from threads_analyzer.config import Settings
+
+    bodies = []
+
+    def fake_urlopen(req, timeout=0):
+        body = json.loads(req.data)
+        bodies.append(body["generationConfig"].get("thinkingConfig"))
+        if len(bodies) == 1:
+            raise urllib.error.HTTPError(req.full_url, 400, "Invalid value for thinkingLevel", {}, None)
+        return io.BytesIO(json.dumps({"candidates": [{"content": {"parts": [{"text": "[]"}]}}]}).encode())
+
+    monkeypatch.setattr(insights.urllib.request, "urlopen", fake_urlopen)
+    s = Settings(); s.gemini_api_key = "k"; s.llm_model = "gemini-3.8-flash"
+    assert insights._gemini_generate("p", s, sleep=lambda x: None) == "[]"
+    assert bodies == [{"thinkingLevel": "LOW"}, None]
