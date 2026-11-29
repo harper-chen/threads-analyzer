@@ -1,0 +1,53 @@
+name: Threads worker
+
+on:
+  schedule:
+    - cron: "*/5 * * * *"   # GitHub runs this roughly every 5–15 minutes
+  workflow_dispatch:         # allows a manual "Run workflow" button
+
+concurrency:
+  group: threads-worker
+  cancel-in-progress: false
+
+jobs:
+  process-queue:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+      SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+      ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+      TIMEZONE: Asia/Taipei
+    steps:
+      - name: Check for queued jobs
+        id: queue
+        run: |
+          body=$(curl -sf "$SUPABASE_URL/rest/v1/analysis_jobs?status=eq.queued&select=id&limit=1" \
+            -H "apikey: $SUPABASE_SERVICE_ROLE_KEY" \
+            -H "Authorization: Bearer $SUPABASE_SERVICE_ROLE_KEY")
+          echo "queue response: $body"
+          if [ "$body" = "[]" ]; then
+            echo "has_jobs=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "has_jobs=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/checkout@v4
+        if: steps.queue.outputs.has_jobs == 'true'
+
+      - uses: actions/setup-python@v5
+        if: steps.queue.outputs.has_jobs == 'true'
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install dependencies
+        if: steps.queue.outputs.has_jobs == 'true'
+        run: |
+          pip install -r requirements.txt
+          python -m playwright install --with-deps chromium
+
+      - name: Process queued jobs
+        if: steps.queue.outputs.has_jobs == 'true'
+        working-directory: worker
+        run: python -m threads_analyzer worker --once

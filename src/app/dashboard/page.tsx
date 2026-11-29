@@ -17,7 +17,7 @@ export default async function Dashboard() {
   return (
     <>
       <h1>我的分析任務</h1>
-      <p className="muted">任務由背景 Worker 處理，完成後點帳號名稱查看報告。頁面會在任務進行中自動更新。</p>
+      <p className="muted">任務由雲端 Worker（GitHub Actions 排程）處理，建立後約 5–15 分鐘內開始，完成後點帳號名稱查看報告。頁面會自動更新。</p>
       <JobForm />
       <h2>任務列表</h2>
       {error ? <p className="error">讀取任務失敗：{error.message}</p> : <JobList jobs={(data ?? []) as AnalysisJob[]} />}
