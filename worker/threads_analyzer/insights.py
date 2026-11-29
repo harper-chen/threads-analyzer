@@ -245,7 +245,7 @@ def _gemini_generate(prompt: str, settings: Settings, sleep=time.sleep) -> str:
         for attempt in range(3):  # busy models: wait 2s, 4s, then try the next model
             try:
                 log.info("calling Gemini", extra={"ctx": {"model": model, "attempt": attempt + 1}})
-                data = _post_json(f"{GEMINI_BASE}/models/{model}:generateContent", body, key)
+                data = _post_json(f"{GEMINI_BASE}/models/{model}:generateContent", body, key, timeout=90)
                 parts = data["candidates"][0]["content"]["parts"]
                 return "".join(p.get("text", "") for p in parts)
             except urllib.error.HTTPError as exc:
@@ -255,6 +255,10 @@ def _gemini_generate(prompt: str, settings: Settings, sleep=time.sleep) -> str:
                     break  # e.g. 404 model not available for this key -> next model
                 if attempt < 2:
                     sleep(2 * (attempt + 1))
+            except (urllib.error.URLError, TimeoutError, OSError) as exc:
+                last = exc
+                log.warning("Gemini call timed out", extra={"ctx": {"model": model, "error": str(exc)}})
+                break  # slow model: try the next one instead of waiting again
     raise last or ValueError("Gemini returned no result")
 
 

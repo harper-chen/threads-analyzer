@@ -36,3 +36,26 @@ def test_retries_then_falls_back_to_next_model(monkeypatch):
     assert insights._gemini_generate("p", s, sleep=lambda x: None) == "[]"
     assert sum("3.8-flash:generate" in c for c in calls) == 3  # retried 3 times
     assert any("3.5-flash:generate" in c for c in calls)       # then next model
+
+
+def test_timeout_moves_to_next_model(monkeypatch):
+    import io, json
+    from threads_analyzer import insights
+    from threads_analyzer.config import Settings
+
+    calls = []
+
+    def fake_urlopen(req, timeout=0):
+        url = req.full_url
+        calls.append(url)
+        if url.endswith("pageSize=200"):
+            return io.BytesIO(json.dumps({"models": [m("gemini-3.8-flash"), m("gemini-3.5-flash")]}).encode())
+        if "gemini-3.8-flash" in url:
+            raise TimeoutError("The read operation timed out")
+        return io.BytesIO(json.dumps({"candidates": [{"content": {"parts": [{"text": "[]"}]}}]}).encode())
+
+    monkeypatch.setattr(insights.urllib.request, "urlopen", fake_urlopen)
+    s = Settings(); s.gemini_api_key = "k"; s.llm_model = None
+    assert insights._gemini_generate("p", s, sleep=lambda x: None) == "[]"
+    assert sum("3.8-flash:generate" in c for c in calls) == 1  # no waiting twice on a slow model
+    assert any("3.5-flash:generate" in c for c in calls)
