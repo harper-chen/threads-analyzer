@@ -38,7 +38,7 @@ export default function JobList({ jobs }: { jobs: AnalysisJob[] }) {
   return (
     <div className="stack">
       <div className="row" style={{ justifyContent: "space-between", margin: "8px 0" }}>
-        <span className="muted">勾選 2–4 個已完成任務可並排比較</span>
+        <span className="muted">☑️ 勾選 2–4 個已完成任務可並排比較</span>
         <button
           className="secondary"
           disabled={selected.length < 2 || selected.length > 4}
@@ -48,6 +48,7 @@ export default function JobList({ jobs }: { jobs: AnalysisJob[] }) {
         </button>
       </div>
       {message && <p className="muted">{message}</p>}
+      <div className="card table-card">
       <table>
         <thead>
           <tr>
@@ -86,7 +87,8 @@ export default function JobList({ jobs }: { jobs: AnalysisJob[] }) {
                   {j.data_source === "mock" && <div className="muted">⚠️ 模擬資料</div>}
                 </td>
                 <td className="muted">{fmtTime(j.created_at)}</td>
-                <td className="row">
+                <td>
+                  <div className="row">
                   <button className="secondary" disabled={busy || pending} onClick={() => run(() => rerunJob(j.id))}>
                     重跑
                   </button>
@@ -102,12 +104,14 @@ export default function JobList({ jobs }: { jobs: AnalysisJob[] }) {
                       刪除
                     </button>
                   )}
+                  </div>
                 </td>
               </tr>
             );
           })}
         </tbody>
       </table>
+      </div>
     </div>
   );
 }

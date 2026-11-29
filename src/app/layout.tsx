@@ -18,8 +18,9 @@ export default async function RootLayout({ children }: { children: React.ReactNo
     <html lang="zh-Hant">
       <body>
         <nav className="nav">
-          <Link href={user ? "/dashboard" : "/"}>
-            <strong>Threads Analyzer</strong>
+          <Link href={user ? "/dashboard" : "/"} className="brand">
+            <span className="brand-mark">@</span>
+            Threads Analyzer
           </Link>
           {user ? (
             <form action="/auth/signout" method="post" className="row">

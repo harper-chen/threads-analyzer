@@ -16,10 +16,15 @@ export default async function Dashboard() {
 
   return (
     <>
-      <h1>我的分析任務</h1>
-      <p className="muted">任務由雲端 Worker（GitHub Actions 排程）處理，建立後約 5–15 分鐘內開始，完成後點帳號名稱查看報告。頁面會自動更新。</p>
+      <header className="hero" style={{ marginBottom: 20 }}>
+        <div className="eyebrow">Dashboard</div>
+        <h1>我的分析任務</h1>
+        <p style={{ margin: "8px 0 0", opacity: 0.85, fontSize: 14 }}>
+          任務由雲端 Worker（GitHub Actions 排程）處理，建立後約 5–15 分鐘內開始，完成後點帳號名稱查看報告。頁面會自動更新。
+        </p>
+      </header>
       <JobForm />
-      <h2>任務列表</h2>
+      <div className="section-head" style={{ marginTop: 32 }}><h2>任務列表</h2></div>
       {error ? <p className="error">讀取任務失敗：{error.message}</p> : <JobList jobs={(data ?? []) as AnalysisJob[]} />}
     </>
   );

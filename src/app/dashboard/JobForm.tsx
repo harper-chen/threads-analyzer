@@ -20,7 +20,7 @@ export default function JobForm() {
         <label className="muted row">
           <input type="checkbox" name="force" /> 略過快取
         </label>
-        <button type="submit" disabled={pending}>{pending ? "建立中…" : "開始分析"}</button>
+        <button type="submit" disabled={pending}>{pending ? "建立中…" : "🚀 開始分析"}</button>
       </div>
       {state.error && <p className="error">{state.error}</p>}
       {state.ok && <p className="muted">{state.ok}</p>}

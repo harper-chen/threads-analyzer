@@ -20,12 +20,18 @@ export function BarChart({ title, labels, values, format = (v) => String(v), hig
   const best = highlightMax ? values.indexOf(Math.max(...values)) : -1;
   return (
     <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={title} fontFamily={FONT} style={{ width: "100%", height: "auto" }}>
+      <defs>
+        <linearGradient id="barGrad" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stopColor="#7c3aed" />
+          <stop offset="100%" stopColor="#4f46e5" />
+        </linearGradient>
+      </defs>
       <text x={padL} y={20} fontSize={14} fontWeight={600} fill="var(--ink)">{title}</text>
       {[0, 1, 2, 3, 4].map((i) => {
         const y = padT + plotH - (plotH * i) / 4;
         return (
           <g key={i}>
-            <line x1={padL} x2={W - padR} y1={y} y2={y} stroke="var(--line)" />
+            <line x1={padL} x2={W - padR} y1={y} y2={y} stroke="var(--line)" strokeDasharray={i === 0 ? undefined : "3 4"} />
             <text x={padL - 6} y={y + 4} fontSize={10} textAnchor="end" fill="var(--muted)">{format((vmax * i) / 4)}</text>
           </g>
         );
@@ -33,10 +39,10 @@ export function BarChart({ title, labels, values, format = (v) => String(v), hig
       {values.map((v, i) => {
         const h = (plotH * v) / vmax;
         const x = padL + i * bw + bw * 0.15;
-        const fill = colors?.[i] ?? (i === best ? "var(--accent)" : "var(--accent-soft)");
+        const fill = colors?.[i] ?? (i === best ? "url(#barGrad)" : "var(--accent-soft)");
         return (
           <g key={labels[i]}>
-            <rect x={x} y={padT + plotH - h} width={bw * 0.7} height={h} rx={2} fill={fill}>
+            <rect x={x} y={padT + plotH - h} width={bw * 0.7} height={h} rx={4} fill={fill}>
               <title>{`${labels[i]}: ${format(v)}`}</title>
             </rect>
             {(labels.length <= 12 || i % 2 === 0) && (
@@ -82,8 +88,10 @@ export function ScatterChart({ title, points, xLabel, yLabel }: ScatterProps) {
           cx={padL + (plotW * p.x) / xmax}
           cy={padT + plotH - (plotH * p.y) / ymax}
           r={p.outlier ? 5 : 4}
-          fill={p.outlier ? "var(--danger)" : "var(--accent)"}
-          fillOpacity={0.7}
+          fill={p.outlier ? "var(--bad)" : "var(--accent)"}
+          fillOpacity={0.65}
+          stroke="#fff"
+          strokeWidth={1}
         >
           <title>{p.label ?? `${p.x}, ${p.y}`}</title>
         </circle>

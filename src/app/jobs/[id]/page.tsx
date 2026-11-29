@@ -7,6 +7,18 @@ import type { AnalysisJob, AnalysisResult, PostRow } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
 
+const SECTIONS = [
+  ["overview", "總覽"],
+  ["top", "Top 貼文"],
+  ["charts", "圖表"],
+  ["keywords", "關鍵字"],
+  ["insights", "策略觀察"],
+  ["groups", "三群組分析"],
+  ["recs", "策略建議"],
+] as const;
+
+const GROUP_ORDER = ["high", "mid", "low"] as const;
+
 export default async function JobReport({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const supabase = await createClient();
@@ -17,212 +29,336 @@ export default async function JobReport({ params }: { params: Promise<{ id: stri
 
   if (job.status !== "done") {
     return (
-      <div className="card">
+      <div className="card" style={{ maxWidth: 560, margin: "40px auto", textAlign: "center" }}>
         <h1>@{job.username}</h1>
-        <p>目前狀態：{job.status === "failed" ? "失敗" : "處理中"}</p>
+        <p className="muted">目前狀態：{job.status === "failed" ? "失敗" : "處理中，請稍候"}</p>
         {job.error_message && <p className="error">{job.error_message}</p>}
-        <Link href="/dashboard">回到任務列表</Link>
+        <Link className="btn secondary" href="/dashboard">回到任務列表</Link>
       </div>
     );
   }
 
   const [{ data: result }, { data: posts }] = await Promise.all([
     supabase.from("analysis_results").select("*").eq("job_id", id).maybeSingle<AnalysisResult>(),
-    supabase.from("posts").select("post_id,url,published_at,text,views,likes,replies,reposts,quotes,engagement_rate,char_count,post_type,is_outlier").eq("job_id", id),
+    supabase
+      .from("posts")
+      .select("post_id,url,published_at,text,views,likes,replies,reposts,quotes,engagement_rate,char_count,post_type,is_outlier")
+      .eq("job_id", id),
   ]);
   if (!result) notFound();
 
   const s = result.summary;
   const ov = s.overview;
-  const basis = ov.engagement_basis;
-  const rate = (v: number | null | undefined) => fmtRate(v, basis);
+  const rate = (v: number | null | undefined) => fmtRate(v, ov.engagement_basis);
   const rows = (posts ?? []) as PostRow[];
   const groups = s.groups.groups;
+  const warnings = (job.warnings ?? []).filter((w) => !(s.meta.is_mock && w.startsWith("使用 mock")));
+  const isLLM = result.recommendation_source === "llm";
+
+  const primaryKpis = [
+    { icon: "📝", label: "貼文數", value: fmtNum(ov.post_count), hint: `${ov.date_from} ~ ${ov.date_to}` },
+    { icon: "❤️", label: "平均 like", value: fmtNum(ov.avg_likes), hint: `中位數 ${fmtNum(ov.median_likes)}` },
+    { icon: "💬", label: "平均 reply", value: fmtNum(ov.avg_replies), hint: `中位數 ${fmtNum(ov.median_replies)}` },
+    { icon: "📈", label: "平均互動率", value: rate(ov.avg_engagement_rate), hint: `排除異常值 ${rate(ov.avg_engagement_rate_excl_outliers)}` },
+  ];
+  const secondaryKpis = [
+    { label: "平均 repost", value: fmtNum(ov.avg_reposts) },
+    { label: "平均 quote", value: fmtNum(ov.avg_quotes) },
+    { label: "平均曝光", value: ov.avg_views ? fmtNum(ov.avg_views) : "公開資料無" },
+    { label: "異常值貼文", value: `${s.outliers.count} 篇` },
+  ];
 
   return (
     <>
-      <div className="row" style={{ justifyContent: "space-between" }}>
-        <div>
-          <h1>@{job.username} 分析報告</h1>
-          <p className="muted">
-            {ov.date_from} ~ {ov.date_to}（{s.timezone}）· 資料來源：{SOURCE_LABEL[job.data_source ?? "auto"]} · 完成於 {fmtTime(job.finished_at)}
-          </p>
+      {/* ---------- hero ---------- */}
+      <header className="hero">
+        <div className="spread">
+          <div>
+            <div className="eyebrow">Threads 貼文分析報告</div>
+            <h1>@{job.username}</h1>
+            <div className="hero-meta">
+              <span className="pill">📅 {ov.date_from} ~ {ov.date_to}</span>
+              <span className="pill">🌏 {s.timezone}</span>
+              <span className="pill">🔎 {SOURCE_LABEL[job.data_source ?? "auto"]}</span>
+              <span className="pill">✅ 完成於 {fmtTime(job.finished_at)}</span>
+            </div>
+          </div>
+          <div className="row">
+            <a className="btn" href={`/api/jobs/${id}/export?format=csv`}>⬇ 匯出 CSV</a>
+            <a className="btn ghost" href={`/api/jobs/${id}/export?format=json`}>⬇ JSON</a>
+          </div>
         </div>
-        <div className="row">
-          <a className="btn secondary" href={`/api/jobs/${id}/export?format=csv`}>匯出 CSV</a>
-          <a className="btn secondary" href={`/api/jobs/${id}/export?format=json`}>匯出 JSON</a>
-        </div>
-      </div>
+      </header>
 
-      {s.meta.is_mock && <div className="warn">⚠️ 本報告使用 <b>mock 測試資料</b>，數值為模擬，僅供展示分析流程。</div>}
-      {job.warnings?.length > 0 && (
-        <ul className="muted">{job.warnings.map((w) => <li key={w}>{w}</li>)}</ul>
+      <nav className="tabs" aria-label="報告章節">
+        {SECTIONS.map(([anchor, label]) => (
+          <a key={anchor} href={`#${anchor}`}>{label}</a>
+        ))}
+      </nav>
+
+      {(s.meta.is_mock || warnings.length > 0) && (
+        <div className="callout" style={{ marginTop: 16 }}>
+          <span>⚠️</span>
+          <div>
+            {s.meta.is_mock ? <b>本報告使用 mock 測試資料，數值為模擬，僅供展示分析流程。</b> : <b>資料限制提醒</b>}
+            {warnings.length > 0 && (
+              <details>
+                <summary>查看 {warnings.length} 則資料說明</summary>
+                <ul className="small">{warnings.map((w) => <li key={w}>{w}</li>)}</ul>
+              </details>
+            )}
+          </div>
+        </div>
       )}
 
-      <h2>總覽指標</h2>
-      <div className="kpis">
-        {[
-          ["貼文數", fmtNum(ov.post_count)],
-          ["平均 like", fmtNum(ov.avg_likes)],
-          ["平均 reply", fmtNum(ov.avg_replies)],
-          ["平均 repost", fmtNum(ov.avg_reposts)],
-          ["平均互動率", rate(ov.avg_engagement_rate)],
-          ["排除異常值", rate(ov.avg_engagement_rate_excl_outliers)],
-          ["中位數 like", fmtNum(ov.median_likes)],
-          ["平均曝光", ov.avg_views ? fmtNum(ov.avg_views) : "公開資料無"],
-        ].map(([k, v]) => (
-          <div className="card kpi" key={k}>
-            <span className="muted">{k}</span>
-            <b>{v}</b>
-          </div>
-        ))}
-      </div>
-      <p className="muted">互動率定義：{ov.engagement_definition}</p>
-
-      <h2>Top 5 互動率貼文</h2>
-      <table>
-        <thead>
-          <tr><th>#</th><th>時間</th><th>內容</th><th>like</th><th>reply</th><th>repost</th><th>互動率</th></tr>
-        </thead>
-        <tbody>
-          {s.top_posts.map((p, i) => (
-            <tr key={p.post_id}>
-              <td>{i + 1}</td>
-              <td className="muted">{p.local_time}</td>
-              <td>
-                {p.url ? <a href={p.url} target="_blank" rel="noreferrer">{p.text.slice(0, 60) || "（無文字）"}</a> : p.text.slice(0, 60)}
-                {p.is_outlier && <span className="tag guess" style={{ marginLeft: 6 }}>異常值</span>}
-              </td>
-              <td>{fmtNum(p.likes)}</td>
-              <td>{fmtNum(p.replies)}</td>
-              <td>{fmtNum(p.reposts)}</td>
-              <td>{rate(p.engagement_rate)}</td>
-            </tr>
+      {/* ---------- overview ---------- */}
+      <section id="overview" className="section">
+        <div className="section-head">
+          <h2>總覽指標</h2>
+          <p className="muted">{ov.engagement_definition}</p>
+        </div>
+        <div className="grid4">
+          {primaryKpis.map((k) => (
+            <div className="card kpi primary" key={k.label}>
+              <span className="label"><span className="icon">{k.icon}</span>{k.label}</span>
+              <span className="value">{k.value}</span>
+              <span className="hint">{k.hint}</span>
+            </div>
           ))}
-        </tbody>
-      </table>
-
-      <h2>圖表</h2>
-      <div className="grid2">
-        <div className="card">
-          <BarChart
-            title="星期別平均互動率"
-            labels={s.time.by_weekday.map((b) => b.label)}
-            values={s.time.by_weekday.map((b) => b.avg_engagement_rate ?? 0)}
-            format={rate}
-          />
         </div>
-        <div className="card">
-          <BarChart
-            title="發文時段分布（篇數）"
-            labels={s.time.by_hour.map((b) => b.label)}
-            values={s.time.by_hour.map((b) => b.count)}
-            format={(v) => String(Math.round(v))}
-            highlightMax={false}
-          />
+        <div className="grid4" style={{ marginTop: 14 }}>
+          {secondaryKpis.map((k) => (
+            <div className="card kpi secondary" key={k.label}>
+              <span className="label">{k.label}</span>
+              <span className="value">{k.value}</span>
+            </div>
+          ))}
         </div>
-        <div className="card">
-          <ScatterChart
-            title="文字長度 vs 互動數（紅點＝異常值）"
-            xLabel="字數"
-            yLabel="like + reply + repost"
-            points={rows.map((r) => ({
-              x: r.char_count,
-              y: r.likes + r.replies + r.reposts,
-              outlier: r.is_outlier,
-              label: `${r.char_count} 字 / ${r.likes + r.replies + r.reposts} 互動`,
-            }))}
-          />
-          <p className="muted">Spearman 相關係數：{s.length.spearman_char_vs_interactions ?? "—"}</p>
+      </section>
+
+      {/* ---------- top posts ---------- */}
+      <section id="top" className="section">
+        <div className="section-head">
+          <h2>Top 5 互動率貼文</h2>
+          <p className="muted">點擊內容可開啟原貼文</p>
         </div>
-        <div className="card">
-          <BarChart
-            title="貼文類型平均互動率"
-            labels={s.post_types.map((t) => `${TYPE_LABEL[String(t.key)]}(${t.count})`)}
-            values={s.post_types.map((t) => t.avg_engagement_rate ?? 0)}
-            format={rate}
-          />
+        <div className="card table-card">
+          <table>
+            <thead>
+              <tr>
+                <th style={{ width: 48 }}>#</th>
+                <th>內容</th>
+                <th className="num">like</th>
+                <th className="num">reply</th>
+                <th className="num">repost</th>
+                <th className="num">互動率</th>
+              </tr>
+            </thead>
+            <tbody>
+              {s.top_posts.map((p, i) => (
+                <tr key={p.post_id}>
+                  <td><span className={`rank ${i === 0 ? "r1" : ""}`}>{i + 1}</span></td>
+                  <td>
+                    <div className="clamp2">
+                      {p.url ? <a href={p.url} target="_blank" rel="noreferrer">{p.text || "（無文字）"}</a> : p.text || "（無文字）"}
+                    </div>
+                    <span className="muted">{p.local_time} · {TYPE_LABEL[p.post_type] ?? p.post_type}</span>
+                    {p.is_outlier && <span className="badge outlier">異常值</span>}
+                  </td>
+                  <td className="num">{fmtNum(p.likes)}</td>
+                  <td className="num">{fmtNum(p.replies)}</td>
+                  <td className="num">{fmtNum(p.reposts)}</td>
+                  <td className="num"><b>{rate(p.engagement_rate)}</b></td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
         </div>
-      </div>
+      </section>
 
-      <h2>常見關鍵字與 hashtag</h2>
-      <div className="grid2">
-        <table>
-          <thead><tr><th>關鍵字</th><th>篇數</th><th>互動率倍數</th></tr></thead>
-          <tbody>
-            {s.keywords.slice(0, 10).map((k) => (
-              <tr key={k.keyword}><td>{k.keyword}</td><td>{k.count}</td><td>{k.lift}×</td></tr>
-            ))}
-          </tbody>
-        </table>
-        <table>
-          <thead><tr><th>Hashtag</th><th>篇數</th><th>平均互動率</th></tr></thead>
-          <tbody>
-            {s.hashtags.length ? s.hashtags.map((h) => (
-              <tr key={h.tag}><td>{h.tag}</td><td>{h.count}</td><td>{rate(h.avg_engagement_rate)}</td></tr>
-            )) : <tr><td colSpan={3} className="muted">沒有使用 hashtag</td></tr>}
-          </tbody>
-        </table>
-      </div>
+      {/* ---------- charts ---------- */}
+      <section id="charts" className="section">
+        <div className="section-head">
+          <h2>圖表</h2>
+          <p className="muted">深色長條＝最高值；滑鼠移到圖上可看數值</p>
+        </div>
+        <div className="grid2">
+          <div className="card">
+            <BarChart
+              title="星期別平均互動率"
+              labels={s.time.by_weekday.map((b) => b.label)}
+              values={s.time.by_weekday.map((b) => b.avg_engagement_rate ?? 0)}
+              format={rate}
+            />
+          </div>
+          <div className="card">
+            <BarChart
+              title="發文時段分布（篇數）"
+              labels={s.time.by_hour.map((b) => b.label)}
+              values={s.time.by_hour.map((b) => b.count)}
+              format={(v) => String(Math.round(v))}
+            />
+          </div>
+          <div className="card">
+            <ScatterChart
+              title="文字長度 vs 互動數（紅點＝異常值）"
+              xLabel="字數"
+              yLabel="like + reply + repost"
+              points={rows.map((r) => ({
+                x: r.char_count,
+                y: r.likes + r.replies + r.reposts,
+                outlier: r.is_outlier,
+                label: `${r.char_count} 字 / ${r.likes + r.replies + r.reposts} 互動`,
+              }))}
+            />
+            <p className="muted" style={{ margin: 0 }}>Spearman 相關係數：{s.length.spearman_char_vs_interactions ?? "—"}</p>
+          </div>
+          <div className="card">
+            <BarChart
+              title="貼文類型平均互動率"
+              labels={s.post_types.map((t) => `${TYPE_LABEL[String(t.key)]}(${t.count})`)}
+              values={s.post_types.map((t) => t.avg_engagement_rate ?? 0)}
+              format={rate}
+            />
+          </div>
+        </div>
+      </section>
 
-      <h2>內容策略觀察</h2>
-      <ol>
-        {s.observations.map((o) => (
-          <li key={o.id} style={{ marginBottom: 12 }}>
-            <strong>{o.title}</strong>
-            <div><span className="tag">觀察</span>{o.evidence}</div>
-            <div><span className="tag guess">推測</span>{o.hypothesis}</div>
-            <div><span className="tag verify">驗證</span>{o.verify}</div>
-          </li>
-        ))}
-      </ol>
-
-      <h2>三群組 NLP 分析（依 like 與 reply）</h2>
-      {s.groups.skipped || !groups ? (
-        <p className="muted">{s.groups.reason}</p>
-      ) : (
-        <>
-          <p className="muted">{s.groups.method}</p>
-          <div className="grid3">
-            {(["high", "mid", "low"] as const).map((g) => (
-              <div className="card" key={g}>
-                <h3>{groups[g].label}（{groups[g].size} 篇）</h3>
-                <p className="muted">平均 like {groups[g].avg_likes}、reply {groups[g].avg_replies}</p>
-                <p>{groups[g].explanation}</p>
-                <p className="muted">TF-IDF 關鍵詞：{groups[g].keywords.map(([k]) => k).join("、") || "—"}</p>
-                <ul className="muted">
-                  {groups[g].representative_posts.map((p) => (
-                    <li key={p.post_id}>like {p.likes}／reply {p.replies}｜{p.text.slice(0, 40)}</li>
-                  ))}
-                </ul>
+      {/* ---------- keywords ---------- */}
+      <section id="keywords" className="section">
+        <div className="section-head">
+          <h2>常見關鍵字與 hashtag</h2>
+          <p className="muted">綠色＝互動率高於平均，紅色＝低於平均</p>
+        </div>
+        <div className="grid2">
+          <div className="card">
+            <h3>關鍵字（出現篇數 · 互動率倍數）</h3>
+            <div className="chips">
+              {s.keywords.slice(0, 15).map((k) => (
+                <span key={k.keyword} className={`chip ${k.lift >= 1.1 ? "up" : k.lift <= 0.9 ? "down" : ""}`}>
+                  <b>{k.keyword}</b> {k.count} 篇 · {k.lift}×
+                </span>
+              ))}
+            </div>
+          </div>
+          <div className="card">
+            <h3>Hashtag（出現篇數 · 平均互動率）</h3>
+            {s.hashtags.length ? (
+              <div className="chips">
+                {s.hashtags.map((h) => (
+                  <span key={h.tag} className={`chip ${h.avg_engagement_rate >= ov.avg_engagement_rate * 1.1 ? "up" : h.avg_engagement_rate <= ov.avg_engagement_rate * 0.9 ? "down" : ""}`}>
+                    <b>{h.tag}</b> {h.count} 篇 · {rate(h.avg_engagement_rate)}
+                  </span>
+                ))}
               </div>
-            ))}
+            ) : (
+              <p className="muted">這個帳號沒有使用 hashtag</p>
+            )}
           </div>
-        </>
-      )}
+        </div>
+      </section>
 
-      <h2>策略建議（{result.recommendation_source === "llm" ? "LLM 產生" : "規則式產生"}）</h2>
-      <table>
-        <thead><tr><th>優先</th><th>建議</th><th>依據</th><th>驗證方法</th><th>時程</th></tr></thead>
-        <tbody>
-          {result.recommendations.map((r) => (
-            <tr key={r.title}>
-              <td><b>{r.priority}</b></td>
-              <td>{r.title}</td>
-              <td className="muted">{r.rationale}</td>
-              <td className="muted">{r.verify}</td>
-              <td>{r.timeline}</td>
-            </tr>
+      {/* ---------- observations ---------- */}
+      <section id="insights" className="section">
+        <div className="section-head">
+          <h2>內容策略觀察</h2>
+          <p className="muted">灰色卡片＝差異不明顯（&lt;10%），僅供參考</p>
+        </div>
+        <div className="grid2">
+          {s.observations.map((o, i) => (
+            <article key={o.id} className={`card insight ${o.strong === false ? "weak" : ""}`}>
+              <div className="row" style={{ alignItems: "flex-start", flexWrap: "nowrap" }}>
+                <span className="num">{i + 1}</span>
+                <h3 style={{ margin: "3px 0 0" }}>{o.title}</h3>
+              </div>
+              <p><span className="tag obs">觀察</span>{o.evidence}</p>
+              <details>
+                <summary>推測原因與驗證方法</summary>
+                <p style={{ marginTop: 8 }}><span className="tag guess">推測</span>{o.hypothesis}</p>
+                <p style={{ marginTop: 6 }}><span className="tag verify">驗證</span>{o.verify}</p>
+              </details>
+            </article>
           ))}
-        </tbody>
-      </table>
+        </div>
+      </section>
 
-      <h2>資料品質與限制</h2>
-      <p className="muted">
-        原始 {s.cleaning.raw_count} 筆，移除重複 {s.cleaning.duplicates_removed} 筆、無時間 {s.cleaning.dropped_without_time} 筆，
-        分析 {s.cleaning.final_count} 筆。缺值：{JSON.stringify(s.cleaning.missing_fields)}。
+      {/* ---------- groups ---------- */}
+      <section id="groups" className="section">
+        <div className="section-head">
+          <h2>三群組 NLP 分析</h2>
+          <p className="muted">依 like 與 reply 分成高／中／低互動</p>
+        </div>
+        {s.groups.skipped || !groups ? (
+          <div className="callout info"><span>ℹ️</span><div>{s.groups.reason}</div></div>
+        ) : (
+          <>
+            <details style={{ marginBottom: 12 }}>
+              <summary>分析方法說明</summary>
+              <p className="muted">{s.groups.method}</p>
+            </details>
+            <div className="grid3">
+              {GROUP_ORDER.map((g) => (
+                <div className={`card group-card ${g}`} key={g}>
+                  <h3>{groups[g].label}（{groups[g].size} 篇）</h3>
+                  <div className="stat">
+                    <div><span className="muted">平均 like</span><b>{fmtNum(groups[g].avg_likes)}</b></div>
+                    <div><span className="muted">平均 reply</span><b>{fmtNum(groups[g].avg_replies)}</b></div>
+                  </div>
+                  <p className="small" style={{ margin: "0 0 10px", color: "var(--ink-2)" }}>{groups[g].explanation}</p>
+                  <div className="chips">
+                    {groups[g].keywords.slice(0, 5).map(([k]) => <span className="chip" key={k}>{k}</span>)}
+                  </div>
+                  <details style={{ marginTop: 10 }}>
+                    <summary>代表貼文（{groups[g].representative_posts.length}）</summary>
+                    <ul>
+                      {groups[g].representative_posts.map((p) => (
+                        <li key={p.post_id}>
+                          <span className="clamp2">{p.text || "（無文字）"}</span>
+                          <span className="muted">❤️ {fmtNum(p.likes)} · 💬 {fmtNum(p.replies)}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </details>
+                </div>
+              ))}
+            </div>
+          </>
+        )}
+      </section>
+
+      {/* ---------- recommendations ---------- */}
+      <section id="recs" className="section">
+        <div className="section-head">
+          <h2>策略建議</h2>
+          <span className={`badge ${isLLM ? "running" : ""}`}>{isLLM ? "✨ LLM 產生" : "規則式產生"}</span>
+        </div>
+        <div className="grid2">
+          {result.recommendations.map((r) => (
+            <article key={r.title} className="card rec">
+              <span className={`prio ${r.priority}`}>{r.priority}</span>
+              <div>
+                <h3>{r.title}</h3>
+                <details style={{ marginTop: 2 }}>
+                  <summary>數據依據與驗證方法</summary>
+                  <p className="small" style={{ color: "var(--ink-2)" }}><span className="tag obs">依據</span>{r.rationale}</p>
+                  <p className="small" style={{ color: "var(--ink-2)" }}><span className="tag verify">驗證</span>{r.verify}</p>
+                </details>
+                <div className="meta">
+                  <span className="chip">🗓 {r.timeline}</span>
+                  {r.kind && <span className="chip">{r.kind}</span>}
+                </div>
+              </div>
+            </article>
+          ))}
+        </div>
+      </section>
+
+      {/* ---------- data quality ---------- */}
+      <footer className="footer-note muted">
+        <b>資料品質與限制：</b>原始 {s.cleaning.raw_count} 筆，移除重複 {s.cleaning.duplicates_removed} 筆、無時間 {s.cleaning.dropped_without_time} 筆，
+        分析 {s.cleaning.final_count} 筆；缺值 {Object.entries(s.cleaning.missing_fields).map(([k, v]) => `${k} ${v}`).join("、") || "無"}。
         異常值 {s.outliers.count} 篇（{s.outliers.method}）。所有發現皆為相關性，非因果。
-      </p>
+      </footer>
     </>
   );
 }
