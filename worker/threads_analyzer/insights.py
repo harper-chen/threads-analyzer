@@ -4,6 +4,7 @@ from __future__ import annotations
 import json
 import logging
 import re
+import time
 import urllib.error
 import urllib.request
 from typing import Any
@@ -205,31 +206,56 @@ def _version_key(name: str) -> tuple:
     return tuple(float(n) for n in nums) or (0.0,)
 
 
-def pick_gemini_model(models: list[dict]) -> str:
-    """Choose the newest stable 'flash' model that supports generateContent."""
+def _gemini_candidates(models: list[dict]) -> list[str]:
+    """Flash models that support generateContent, newest stable first."""
     names = [m.get("name", "").removeprefix("models/") for m in models
              if "generateContent" in (m.get("supportedGenerationMethods") or [])]
-    flash = [n for n in names if "flash" in n and not any(t in n for t in ("lite", "preview", "exp", "image", "tts", "live"))]
-    pool = flash or [n for n in names if "flash" in n] or names
+    bad = ("lite", "preview", "exp", "image", "tts", "live")
+    stable = sorted((n for n in names if "flash" in n and not any(t in n for t in bad)), key=_version_key, reverse=True)
+    others = sorted((n for n in names if "flash" in n and n not in stable), key=_version_key, reverse=True)
+    rest = sorted((n for n in names if "flash" not in n), key=_version_key, reverse=True)
+    pool = stable + others + rest
     if not pool:
         raise ValueError("no Gemini model supports generateContent for this key")
-    return max(pool, key=_version_key)
+    return pool
 
 
-def _gemini_generate(prompt: str, settings: Settings) -> str:
+def pick_gemini_model(models: list[dict]) -> str:
+    """Choose the newest stable 'flash' model that supports generateContent."""
+    return _gemini_candidates(models)[0]
+
+
+RETRYABLE = {429, 500, 503}
+
+
+def _gemini_generate(prompt: str, settings: Settings, sleep=time.sleep) -> str:
     key = {"x-goog-api-key": settings.gemini_api_key}
-    model = settings.llm_model
-    if not model:
+    if settings.llm_model:
+        candidates = [settings.llm_model]
+    else:
         req = urllib.request.Request(f"{GEMINI_BASE}/models?pageSize=200", headers=key)
         with urllib.request.urlopen(req, timeout=30) as resp:  # noqa: S310 - fixed https host
-            model = pick_gemini_model(json.loads(resp.read().decode()).get("models", []))
-    log.info("calling Gemini", extra={"ctx": {"model": model}})
-    data = _post_json(f"{GEMINI_BASE}/models/{model}:generateContent", {
+            candidates = _gemini_candidates(json.loads(resp.read().decode()).get("models", []))[:3]
+    body = {
         "contents": [{"parts": [{"text": prompt}]}],
         "generationConfig": {"responseMimeType": "application/json", "temperature": 0.4},
-    }, key)
-    parts = data["candidates"][0]["content"]["parts"]
-    return "".join(p.get("text", "") for p in parts)
+    }
+    last: Exception | None = None
+    for model in candidates:
+        for attempt in range(3):  # busy models: wait 2s, 4s, then try the next model
+            try:
+                log.info("calling Gemini", extra={"ctx": {"model": model, "attempt": attempt + 1}})
+                data = _post_json(f"{GEMINI_BASE}/models/{model}:generateContent", body, key)
+                parts = data["candidates"][0]["content"]["parts"]
+                return "".join(p.get("text", "") for p in parts)
+            except urllib.error.HTTPError as exc:
+                last = exc
+                log.warning("Gemini call failed", extra={"ctx": {"model": model, "status": exc.code}})
+                if exc.code not in RETRYABLE:
+                    break  # e.g. 404 model not available for this key -> next model
+                if attempt < 2:
+                    sleep(2 * (attempt + 1))
+    raise last or ValueError("Gemini returned no result")
 
 
 def _parse_recs(text: str) -> list[dict[str, Any]]:
