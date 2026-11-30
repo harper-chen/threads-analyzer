@@ -48,7 +48,7 @@ export async function createJob(_prev: FormState, formData: FormData): Promise<F
   return {
     ok:
       dispatched === "triggered"
-        ? `已建立 @${username} 的分析任務，約 1–3 分鐘後完成（頁面會自動更新）。`
+        ? `已建立 @${username} 的分析任務，約 1–4 分鐘後完成（頁面會自動更新）。`
         : `已建立 @${username} 的分析任務，將由排程 Worker 處理，可能需要較長時間。`,
   };
 }
@@ -73,7 +73,7 @@ export async function rerunJob(jobId: string): Promise<FormState> {
   revalidatePath("/dashboard");
   revalidatePath(`/jobs/${jobId}`);
   const dispatched = await triggerWorker();
-  return { ok: dispatched === "triggered" ? "已重新排入佇列，約 1–3 分鐘後完成" : "已重新排入佇列，將由排程 Worker 處理" };
+  return { ok: dispatched === "triggered" ? "已重新排入佇列，約 1–4 分鐘後完成" : "已重新排入佇列，將由排程 Worker 處理" };
 }
 
 export async function deleteJob(jobId: string): Promise<FormState> {

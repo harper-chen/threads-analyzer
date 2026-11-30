@@ -88,9 +88,18 @@ def test_low_post_count_warns(settings):
     assert any("只取得 12 篇" in w for w in res.warnings)
 
 
-def test_insufficient_data_raises(settings):
+def test_tiny_samples_are_analysed_with_a_strong_warning(settings):
+    for n in (1, 3, 4):
+        result = run_pipeline(f"brand{n}", settings, preference="playwright", sources={"playwright": _ok_source(n)}, use_llm=False)
+        assert len(result.rows) == n
+        assert "資料嚴重不足" in result.warnings[0]
+        assert result.summary["groups"]["skipped"]
+        write_reports(result, settings.reports_dir)  # report rendering must not crash on tiny samples
+
+
+def test_no_posts_at_all_raises(settings):
     with pytest.raises(InsufficientData):
-        run_pipeline("brand", settings, preference="playwright", sources={"playwright": _ok_source(3)}, use_llm=False)
+        run_pipeline("brand", settings, preference="playwright", sources={"playwright": _ok_source(0)}, use_llm=False)
 
 
 def test_full_pipeline_on_mock_and_reports(settings):

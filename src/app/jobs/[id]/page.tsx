@@ -100,7 +100,11 @@ export default async function JobReport({ params }: { params: Promise<{ id: stri
         <div className="callout" style={{ marginTop: 16 }}>
           <span>⚠️</span>
           <div>
-            {s.meta.is_mock ? <b>本報告使用 mock 測試資料，數值為模擬，僅供展示分析流程。</b> : <b>資料限制提醒</b>}
+            {s.meta.is_mock ? (
+              <b>本報告使用 mock 測試資料，數值為模擬，僅供展示分析流程。</b>
+            ) : (
+              <b>{warnings.find((w) => w.includes("資料嚴重不足"))?.replace("⚠️ ", "") ?? "資料限制提醒"}</b>
+            )}
             {warnings.length > 0 && (
               <details>
                 <summary>查看 {warnings.length} 則資料說明</summary>
@@ -264,6 +268,9 @@ export default async function JobReport({ params }: { params: Promise<{ id: stri
           <h2>內容策略觀察</h2>
           <p className="muted">灰色卡片＝差異不明顯（&lt;10%），僅供參考</p>
         </div>
+        {s.observations.length === 0 && (
+          <div className="callout info"><span>ℹ️</span><div>貼文數太少，各分組都不到 3 篇，無法產生有統計意義的觀察。</div></div>
+        )}
         <div className="grid2">
           {s.observations.map((o, i) => (
             <article key={o.id} className={`card insight ${o.strong === false ? "weak" : ""}`}>
@@ -332,6 +339,9 @@ export default async function JobReport({ params }: { params: Promise<{ id: stri
           <h2>策略建議</h2>
           <span className={`badge ${isLLM ? "running" : ""}`}>{isLLM ? "✨ LLM 產生" : "規則式產生"}</span>
         </div>
+        {result.recommendations.length === 0 && (
+          <div className="callout info"><span>ℹ️</span><div>目前資料不足以產生可靠的策略建議；建議累積更多貼文，或改用官方 API 取得完整資料後再分析。</div></div>
+        )}
         <div className="grid2">
           {result.recommendations.map((r) => (
             <article key={r.title} className="card rec">

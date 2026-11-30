@@ -214,7 +214,8 @@ def _gemini_candidates(models: list[dict]) -> list[str]:
     stable = sorted((n for n in names if "flash" in n and not any(t in n for t in bad)), key=_version_key, reverse=True)
     others = sorted((n for n in names if "flash" in n and n not in stable), key=_version_key, reverse=True)
     rest = sorted((n for n in names if "flash" not in n), key=_version_key, reverse=True)
-    pool = stable + others + rest
+    lite = [n for n in others if "lite" in n and not any(t in n for t in ("preview", "exp", "image", "tts", "live"))]
+    pool = stable[:2] + lite[:1] + stable[2:] + [n for n in others if n not in lite[:1]] + rest
     if not pool:
         raise ValueError("no Gemini model supports generateContent for this key")
     return pool
@@ -226,10 +227,12 @@ def pick_gemini_model(models: list[dict]) -> str:
 
 
 RETRYABLE = {429, 500, 503}
+LLM_BUDGET_SECONDS = 100  # whole LLM step; afterwards fall back to rule-based advice
 
 
-def _gemini_generate(prompt: str, settings: Settings, sleep=time.sleep) -> str:
+def _gemini_generate(prompt: str, settings: Settings, sleep=time.sleep, clock=time.monotonic) -> str:
     key = {"x-goog-api-key": settings.gemini_api_key}
+    deadline = clock() + LLM_BUDGET_SECONDS
     if settings.llm_model:
         candidates = [settings.llm_model]
     else:
@@ -250,9 +253,13 @@ def _gemini_generate(prompt: str, settings: Settings, sleep=time.sleep) -> str:
     last: Exception | None = None
     for model in candidates:
         for attempt in range(3):  # busy models: wait 2s, 4s, then try the next model
+            remaining = deadline - clock()
+            if remaining < 5:
+                raise last or TimeoutError("LLM time budget exhausted")
             try:
                 log.info("calling Gemini", extra={"ctx": {"model": model, "attempt": attempt + 1}})
-                data = _post_json(f"{GEMINI_BASE}/models/{model}:generateContent", body, key, timeout=90)
+                data = _post_json(f"{GEMINI_BASE}/models/{model}:generateContent", body, key,
+                                  timeout=min(45, remaining))
                 parts = data["candidates"][0]["content"]["parts"]
                 return "".join(p.get("text", "") for p in parts)
             except urllib.error.HTTPError as exc:

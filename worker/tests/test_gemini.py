@@ -11,6 +11,13 @@ def test_picks_newest_stable_flash():
     assert pick_gemini_model(models) == "gemini-3.5-flash"
 
 
+def test_candidate_order_includes_flash_lite_as_third_choice():
+    from threads_analyzer.insights import _gemini_candidates
+    models = [m("gemini-3.8-flash"), m("gemini-3.7-flash"), m("gemini-3.6-flash"), m("gemini-3.5-flash-lite"),
+              m("gemini-3.8-flash-preview")]
+    assert _gemini_candidates(models)[:3] == ["gemini-3.8-flash", "gemini-3.7-flash", "gemini-3.5-flash-lite"]
+
+
 def test_falls_back_when_no_stable_flash():
     assert pick_gemini_model([m("gemini-9-pro")]) == "gemini-9-pro"
 
@@ -79,3 +86,25 @@ def test_sends_low_thinking_and_drops_it_on_400(monkeypatch):
     s = Settings(); s.gemini_api_key = "k"; s.llm_model = "gemini-3.8-flash"
     assert insights._gemini_generate("p", s, sleep=lambda x: None) == "[]"
     assert bodies == [{"thinkingLevel": "LOW"}, None]
+
+
+def test_stops_when_time_budget_is_used_up(monkeypatch):
+    import io, json, urllib.error
+    from threads_analyzer import insights
+    from threads_analyzer.config import Settings
+
+    now = [0.0]
+    calls = []
+
+    def fake_urlopen(req, timeout=0):
+        calls.append(timeout)
+        now[0] += 60  # every call burns 60 s of the budget
+        raise TimeoutError("slow")
+
+    monkeypatch.setattr(insights.urllib.request, "urlopen", fake_urlopen)
+    s = Settings(); s.gemini_api_key = "k"; s.llm_model = "gemini-3.8-flash"
+    try:
+        insights._gemini_generate("p", s, sleep=lambda x: None, clock=lambda: now[0])
+    except TimeoutError:
+        pass
+    assert len(calls) == 1 and calls[0] <= 45

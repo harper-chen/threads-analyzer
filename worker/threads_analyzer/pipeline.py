@@ -14,7 +14,7 @@ from .insights import build_observations, llm_recommendations, rule_based_recomm
 from .nlp import group_analysis
 
 log = logging.getLogger("pipeline")
-MIN_POSTS = 5
+MIN_POSTS = 1  # analyse whatever real data we got; the report flags low confidence
 
 
 class InsufficientData(RuntimeError):
@@ -39,10 +39,12 @@ def run_pipeline(username: str, settings: Settings, preference: str = "auto", ta
     rows, cleaning = clean_posts(fetched.posts, settings.timezone)
     log.info("cleaned", extra={"ctx": {"username": username, **cleaning.to_dict()}})
     if len(rows) < MIN_POSTS:
-        raise InsufficientData(f"清理後只有 {len(rows)} 篇貼文，不足以分析（至少 {MIN_POSTS} 篇）。")
+        raise InsufficientData("清理後沒有任何可分析的貼文。")
 
     warnings = list(fetched.warnings)
-    if len(rows) < 30:
+    if len(rows) < 5:
+        warnings.insert(0, f"⚠️ 資料嚴重不足：只取得 {len(rows)} 篇貼文，以下結果僅供參考，無法代表帳號整體表現。")
+    elif len(rows) < 30:
         warnings.append(f"清理後僅 {len(rows)} 篇（<30），統計結果信心較低。")
 
     summary = analyze(rows, fetched.follower_count)
