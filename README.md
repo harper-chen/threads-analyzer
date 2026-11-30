@@ -3,6 +3,7 @@
 輸入一個 Threads 帳號名稱或網址 → 蒐集近期 ≥30 篇貼文 → 清理 → 互動分析、三群組 NLP、內容策略觀察與 LLM 建議 → 在登入後的 Dashboard 查看報告、比較多個帳號、匯出 CSV／JSON。
 
 - **線上版**：https://threads-analyzer-seven.vercel.app（可自行註冊；建立任務後立即啟動雲端 Worker，通常 1–4 分鐘內完成）
+- **Demo 帳號**：已預先完成 3 個真實 Threads 帳號的分析報告，帳號密碼附在繳交信件中（不放在公開 repo）。Demo 報告由本機 Worker 抓取；雲端 Worker 從資料中心 IP 抓取時，Threads 對未登入訪客開放的貼文較少，新任務通常只取得 4–8 篇並顯示資料不足提醒（見[已知限制](#已知限制)）。若要保留既有報告，建議以「新增分析」測試，而非對既有報告按「重跑」。
 - 開發前規格：[`docs/PRD.md`](docs/PRD.md)（含開發中需求變更紀錄）
 - AI 協作紀錄：[`AI_LOG.md`](AI_LOG.md)
 - 範例報告（mock 資料）：[`reports/demo_brand/report.html`](reports/demo_brand/report.html)、[`report.md`](reports/demo_brand/report.md)
