@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { normalizeUsername } from "@/lib/username";
+import { triggerWorker } from "@/lib/dispatch";
 
 export interface FormState {
   error?: string;
@@ -43,7 +44,13 @@ export async function createJob(_prev: FormState, formData: FormData): Promise<F
     return { error: `建立任務失敗：${error.message}` };
   }
   revalidatePath("/dashboard");
-  return { ok: `已建立 @${username} 的分析任務，Worker 會自動開始處理。` };
+  const dispatched = await triggerWorker();
+  return {
+    ok:
+      dispatched === "triggered"
+        ? `已建立 @${username} 的分析任務，約 1–3 分鐘後完成（頁面會自動更新）。`
+        : `已建立 @${username} 的分析任務，將由排程 Worker 處理，可能需要較長時間。`,
+  };
 }
 
 export async function rerunJob(jobId: string): Promise<FormState> {
@@ -65,7 +72,8 @@ export async function rerunJob(jobId: string): Promise<FormState> {
   }
   revalidatePath("/dashboard");
   revalidatePath(`/jobs/${jobId}`);
-  return { ok: "已重新排入佇列" };
+  const dispatched = await triggerWorker();
+  return { ok: dispatched === "triggered" ? "已重新排入佇列，約 1–3 分鐘後完成" : "已重新排入佇列，將由排程 Worker 處理" };
 }
 
 export async function deleteJob(jobId: string): Promise<FormState> {

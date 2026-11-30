@@ -2,7 +2,7 @@
 
 輸入一個 Threads 帳號名稱或網址 → 蒐集近期 ≥30 篇貼文 → 清理 → 互動分析、三群組 NLP、內容策略觀察與 LLM 建議 → 在登入後的 Dashboard 查看報告、比較多個帳號、匯出 CSV／JSON。
 
-- **線上版**：https://threads-analyzer-seven.vercel.app（可自行註冊；新任務約 5–15 分鐘內由雲端 Worker 處理）
+- **線上版**：https://threads-analyzer-seven.vercel.app（可自行註冊；建立任務後立即啟動雲端 Worker，通常 1–3 分鐘內完成）
 - 開發前規格：[`docs/PRD.md`](docs/PRD.md)（含開發中需求變更紀錄）
 - AI 協作紀錄：[`AI_LOG.md`](AI_LOG.md)
 - 範例報告（mock 資料）：[`reports/demo_brand/report.html`](reports/demo_brand/report.html)、[`report.md`](reports/demo_brand/report.md)
@@ -22,7 +22,7 @@
 
 **為什麼把爬蟲放在獨立 Worker？** Playwright 需要完整的 Chromium，Vercel serverless function 有大小與執行時間限制，不適合長時間開瀏覽器。所以前端只負責「建立任務」，由 Worker 從 Supabase 佇列取件執行，兩邊透過資料表狀態（`queued → running → done/failed`）溝通。
 
-**Worker 部署方式**：正式環境使用 **GitHub Actions 排程**（`.github/workflows/worker.yml`），每 5–15 分鐘檢查一次佇列；沒有任務時約 10 秒結束，有任務才安裝 Playwright 並執行。也可以改用 Docker 常駐執行（`Dockerfile.worker`）。
+**Worker 部署方式**：正式環境使用 **GitHub Actions**（`.github/workflows/worker.yml`）。使用者建立或重跑任務時，網站會透過 GitHub API（`workflow_dispatch`）**立即觸發** Worker；排程（cron）只作為備援。沒有任務時約 10 秒結束，有任務才安裝 Playwright 並執行。也可以改用 Docker 常駐執行（`Dockerfile.worker`）。
 
 ```
 threads-analyzer/
@@ -84,6 +84,7 @@ CLI 參數：`--source auto|playwright|api|mock`、`--target 30`、`--force`（�
 |---|---|---|
 | `NEXT_PUBLIC_SUPABASE_URL` | Vercel + Worker(`SUPABASE_URL`) | Supabase 專案 URL |
 | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Vercel | 公開 anon key，權限由 RLS 控管 |
+| `GITHUB_DISPATCH_TOKEN` | Vercel（只在伺服器端使用） | Fine-grained token，只授權本 repo 的「Actions: Read and write」；用來在建立任務時立即觸發 Worker。未設定時退回排程 |
 | `SUPABASE_SERVICE_ROLE_KEY` | **只放 Worker** | 可繞過 RLS，絕不可放前端或 Vercel |
 | `THREADS_ACCESS_TOKEN` | Worker（選填） | 官方 API 權杖，只能讀權杖擁有者的貼文 |
 | `GEMINI_API_KEY` | Worker／GitHub Secrets（選填） | LLM 建議（目前線上版使用）；自動挑選最新的 flash 模型，忙碌或逾時會重試並換模型 |
@@ -140,4 +141,4 @@ CLI 參數：`--source auto|playwright|api|mock`、`--target 30`、`--force`（�
 - **相關不等於因果**：所有發現都是相關性，報告中「觀察」與「推測」分開標示，並附驗證方法（A/B 測試設計）。
 - **樣本小**：30–60 篇的分組差異可能來自隨機波動，未做顯著性檢定；建議依「驗證方法」實測。
 - **LLM 建議**：只送彙總數據（不送原始貼文全文），並要求引用 JSON 中的數字；仍可能有不精確的描述，報告會標示來源為 LLM。Gemini 免費額度在尖峰時段可能回傳 503 或回應較慢，系統會重試並換模型，全部失敗時改用規則式建議。
-- **雲端 Worker 有延遲**：GitHub Actions 排程不保證準時，新任務約 5–15 分鐘內開始處理；需要立即處理時可手動執行 workflow。
+- **排程不可靠，因此改為立即觸發**：實測 GitHub 對低活動 repo 的排程大幅延後（設定每 5 分鐘，實際約每 5 小時才執行一次），所以改由網站在建立任務時直接觸發 Worker；未設定 `GITHUB_DISPATCH_TOKEN` 時才依賴排程。
