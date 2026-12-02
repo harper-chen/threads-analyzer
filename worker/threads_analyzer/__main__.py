@@ -66,10 +66,23 @@ def cmd_compare(args, settings: Settings) -> int:
     return 0
 
 
-def cmd_login() -> int:
-    from .sources.playwright_scraper import DEFAULT_STATE_PATH, interactive_login
+def cmd_login(from_cookie: bool = False) -> int:
+    from .sources.playwright_scraper import DEFAULT_STATE_PATH, interactive_login, save_state, state_from_cookies
 
-    state = interactive_login()
+    if from_cookie:
+        import getpass
+
+        print("請在已登入 Threads 的 Chrome 開啟 threads.com → 開發人員工具 → Application → Cookies → https://www.threads.com，")
+        print("複製下列 cookie 的 Value 貼上（輸入時畫面不會顯示文字，貼上後直接按 Enter）。")
+        values = {
+            "sessionid": getpass.getpass("sessionid：", ),
+            "ds_user_id": getpass.getpass("ds_user_id（沒有就直接按 Enter）："),
+            "csrftoken": getpass.getpass("csrftoken（沒有就直接按 Enter）："),
+        }
+        state = state_from_cookies(values)
+        save_state(state)
+    else:
+        state = interactive_login()
     print(f"\n已儲存登入 session（{len(state['cookies'])} 個 cookie）：{DEFAULT_STATE_PATH}")
     print("本機 Worker 會自動使用這個檔案。這個檔案等同登入憑證，請勿上傳或分享。")
     print("要讓雲端 Worker 也使用，請把以下指令的輸出存成 GitHub Secret「THREADS_STORAGE_STATE_B64」：")
@@ -94,7 +107,9 @@ def main(argv: list[str] | None = None) -> int:
     c.add_argument("--source", choices=["auto", "playwright", "api", "mock"], default="auto")
     c.add_argument("--target", type=int, default=30)
 
-    sub.add_parser("login", help="log in to Threads by hand in a visible browser and save the session")
+    lg = sub.add_parser("login", help="log in to Threads by hand in a visible browser and save the session")
+    lg.add_argument("--cookie", action="store_true",
+                    help="paste cookies from your own logged-in browser instead of opening a new one")
 
     w = sub.add_parser("worker", help="poll Supabase for queued jobs")
     w.add_argument("--once", action="store_true", help="process the queue once and exit")
@@ -107,7 +122,7 @@ def main(argv: list[str] | None = None) -> int:
     if args.cmd == "compare":
         return cmd_compare(args, settings)
     if args.cmd == "login":
-        return cmd_login()
+        return cmd_login(args.cookie)
     from .worker import run_forever
 
     run_forever(settings, once=args.once)

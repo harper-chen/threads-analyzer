@@ -232,3 +232,23 @@ def interactive_login(state_path=DEFAULT_STATE_PATH) -> dict:
     state_path.parent.mkdir(parents=True, exist_ok=True)
     state_path.write_text(json.dumps(state), encoding="utf-8")
     return state
+
+
+def state_from_cookies(values: dict[str, str]) -> dict:
+    """Build a storage state from cookies copied out of the user's own browser."""
+    cookies = []
+    for name, value in values.items():
+        value = (value or "").strip().strip('"')
+        if not value:
+            continue
+        for domain in (".threads.com", ".threads.net"):
+            cookies.append({"name": name, "value": value, "domain": domain, "path": "/", "expires": -1,
+                            "httpOnly": name == "sessionid", "secure": True, "sameSite": "Lax"})
+    return {"cookies": cookies, "origins": []}
+
+
+def save_state(state: dict, state_path=DEFAULT_STATE_PATH) -> None:
+    if not has_session_cookie(state):
+        raise SourceError("缺少 sessionid，無法建立登入 session。")
+    state_path.parent.mkdir(parents=True, exist_ok=True)
+    state_path.write_text(json.dumps(state), encoding="utf-8")

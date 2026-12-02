@@ -49,3 +49,14 @@ def test_small_cached_scrape_does_not_satisfy_bigger_target(settings):
     fetch_posts("brand", 8, "playwright", settings, cache=cache, sources={"playwright": _ok_source(n=8)})
     fresh = fetch_posts("brand", 50, "playwright", settings, cache=cache, sources={"playwright": _ok_source(n=50)})
     assert fresh.source == "playwright" and len(fresh.posts) == 50
+
+
+def test_state_from_cookies_and_save(tmp_path):
+    state = ps.state_from_cookies({"sessionid": ' "abc" ', "ds_user_id": "42", "csrftoken": ""})
+    assert ps.has_session_cookie(state)
+    assert {c["name"] for c in state["cookies"]} == {"sessionid", "ds_user_id"}
+    assert all(c["secure"] for c in state["cookies"]) and state["cookies"][0]["value"] == "abc"
+    ps.save_state(state, tmp_path / "s.json")
+    assert json.loads((tmp_path / "s.json").read_text())["cookies"]
+    with pytest.raises(SourceError):
+        ps.save_state(ps.state_from_cookies({"sessionid": ""}), tmp_path / "t.json")

@@ -121,7 +121,7 @@ CLI 參數：`--source auto|playwright|api|mock`、`--target 30`、`--force`（�
 未登入時 Threads 只開放少量貼文；要穩定取得 50 篇，可讓 Worker 使用**你自己手動登入**的 session：
 
 1. **建議先準備一個專用的 Threads 測試帳號**，不要用個人主帳號：自動化讀取可能觸發 Meta 的安全檢查或限制帳號。
-2. 在本機執行 `cd worker && python -m threads_analyzer login`。會開啟一個瀏覽器視窗，**由你自己輸入帳密登入**（程式不經手密碼），看到首頁動態後回到終端機按 Enter。session 會存到 `data/threads_state.json`（已列入 `.gitignore`，等同登入憑證，**不可上傳**）。
+2. 在本機執行 `cd worker && python -m threads_analyzer login`（若登入時的圖片驗證點不動，改用 `login --cookie`：在你平常已登入 Threads 的 Chrome 開啟開發人員工具 → Application → Cookies，複製 `sessionid` 貼上即可）。會開啟一個瀏覽器視窗，**由你自己輸入帳密登入**（程式不經手密碼），看到首頁動態後回到終端機按 Enter。session 會存到 `data/threads_state.json`（已列入 `.gitignore`，等同登入憑證，**不可上傳**）。
 3. **本機 Worker** 下次啟動時會自動使用這個 session。
 4. **雲端 Worker**（選用）：執行 `base64 -i data/threads_state.json | pbcopy`，把結果存成 GitHub Secret `THREADS_STORAGE_STATE_B64`。注意：從美國資料中心 IP 使用台灣登入的 session，可能被 Meta 要求重新驗證；若報告出現「session 可能已過期」，請重新執行步驟 2。
 5. 建立任務時把「目標篇數」設為 50。快取只有在篇數已達目標時才會被沿用，不會拿舊的 8 篇結果充數。
