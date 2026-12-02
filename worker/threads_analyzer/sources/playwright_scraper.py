@@ -184,16 +184,24 @@ def scrape_profile(username: str, target: int, settings: Settings) -> FetchResul
             if meta:
                 followers = parse_follower_count(meta.get_attribute("content") or "")
 
+            # Logged-in pages have a left navigation rail; a wheel event at (0, 0)
+            # scrolls that rail instead of the feed. Point at the feed column and
+            # also scroll the document itself so new pages are requested.
+            page.mouse.move(640, 1000)
+            stale_limit = 6 if logged_in else 3
             stale_rounds = 0
             for i in range(settings.scrape_max_scrolls):
                 if len(posts) >= target:
                     break
                 before = len(posts)
                 page.mouse.wheel(0, 4000)
-                page.wait_for_timeout(int(settings.scrape_scroll_delay * 1000))
+                page.evaluate("window.scrollTo(0, document.body.scrollHeight)")
+                if stale_rounds:
+                    page.keyboard.press("End")
+                page.wait_for_timeout(int(settings.scrape_scroll_delay * 1000) + (1000 if stale_rounds else 0))
                 log.info("scroll batch", extra={"ctx": {"username": username, "batch": i + 1, "posts": len(posts)}})
                 stale_rounds = stale_rounds + 1 if len(posts) == before else 0
-                if stale_rounds >= 3:
+                if stale_rounds >= stale_limit:
                     if any(m in page.content() for m in _LOGIN_WALL_MARKERS):
                         warnings.append(
                             "Threads 登入 session 可能已過期，頁面仍顯示登入牆；請重新執行 login 指令。" if logged_in

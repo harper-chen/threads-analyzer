@@ -39,7 +39,7 @@ class Settings:
 
     # scraping
     scrape_headless: bool = field(default_factory=lambda: _env_bool("SCRAPE_HEADLESS", True))
-    scrape_max_scrolls: int = field(default_factory=lambda: int(os.getenv("SCRAPE_MAX_SCROLLS", "25")))
+    scrape_max_scrolls: int = field(default_factory=lambda: int(os.getenv("SCRAPE_MAX_SCROLLS", "40")))
     scrape_scroll_delay: float = field(default_factory=lambda: float(os.getenv("SCRAPE_SCROLL_DELAY_SECONDS", "1.5")))
     scrape_timeout_ms: int = field(default_factory=lambda: int(os.getenv("SCRAPE_TIMEOUT_MS", "30000")))
     retry_attempts: int = field(default_factory=lambda: int(os.getenv("RETRY_ATTEMPTS", "3")))
