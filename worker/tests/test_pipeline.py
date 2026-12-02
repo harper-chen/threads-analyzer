@@ -141,3 +141,14 @@ def test_parse_llm_output():
     assert [r["title"] for r in _parse_recs(text)] == ["a", "a2", "a3"]
     with pytest.raises(ValueError):
         _parse_recs('[{"title": "only one"}]')
+
+
+def test_overshoot_is_trimmed_to_newest_target(settings):
+    result = run_pipeline("brand", settings, preference="playwright", target=30,
+                          sources={"playwright": _ok_source(42)}, use_llm=False)
+    assert len(result.rows) == 30 and result.summary["overview"]["post_count"] == 30
+    assert result.summary["cleaning"]["collected_count"] == 42
+    assert result.summary["cleaning"]["analyzed_count"] == 30
+    times = [r["published_at"] for r in result.rows]
+    assert times == sorted(times, reverse=True)  # the newest 30 were kept
+    assert any("共取得 42 篇" in w for w in result.warnings)

@@ -86,7 +86,7 @@ export interface Summary {
   hashtags: { tag: string; count: number; avg_engagement_rate: number }[];
   keywords: { keyword: string; count: number; avg_engagement_rate: number; lift: number }[];
   groups: { skipped: boolean; reason?: string; method?: string; groups?: Record<"high" | "mid" | "low", GroupInfo> };
-  cleaning: { raw_count: number; duplicates_removed: number; dropped_without_time: number; missing_fields: Record<string, number>; final_count: number };
+  cleaning: { raw_count: number; duplicates_removed: number; dropped_without_time: number; missing_fields: Record<string, number>; final_count: number; collected_count?: number; analyzed_count?: number };
   observations: Observation[];
   meta: { username: string; data_source: string; is_mock: boolean; post_count: number };
   warnings: string[];

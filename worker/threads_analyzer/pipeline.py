@@ -42,6 +42,14 @@ def run_pipeline(username: str, settings: Settings, preference: str = "auto", ta
         raise InsufficientData("清理後沒有任何可分析的貼文。")
 
     warnings = list(fetched.warnings)
+    # Scrolling loads posts in batches, so we usually overshoot the target.
+    # Keep only the newest `target` posts so every account in a comparison is
+    # measured on the same sample size ("the latest N posts").
+    collected = len(rows)
+    if target and collected > target:
+        rows = rows[:target]  # clean_posts() returns newest first
+        warnings.append(f"共取得 {collected} 篇，依發文時間取最新 {target} 篇分析，讓多帳號比較的樣本數一致。")
+    cleaning_info = {**cleaning.to_dict(), "collected_count": collected, "analyzed_count": len(rows)}
     if len(rows) < 5:
         warnings.insert(0, f"⚠️ 資料嚴重不足：只取得 {len(rows)} 篇貼文，以下結果僅供參考，無法代表帳號整體表現。")
     elif len(rows) < 30:
@@ -49,7 +57,7 @@ def run_pipeline(username: str, settings: Settings, preference: str = "auto", ta
 
     summary = analyze(rows, fetched.follower_count)
     summary["groups"] = group_analysis(rows)
-    summary["cleaning"] = cleaning.to_dict()
+    summary["cleaning"] = cleaning_info
     summary["timezone"] = settings.timezone
     observations = build_observations(summary, rows)
     summary["observations"] = observations

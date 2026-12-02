@@ -11,7 +11,7 @@
     "test": "node --test --experimental-strip-types src/lib/*.test.ts",
     "worker": "cd worker && python -m threads_analyzer worker",
     "worker:test": "cd worker && python -m pytest -q",
-    "demo": "cd worker && python -m threads_analyzer analyze demo_brand --source mock"
+    "demo": "cd worker && python -m threads_analyzer analyze demo_brand --source mock --target 60"
   },
   "dependencies": {
     "@supabase/ssr": "^0.5.2",

@@ -6,7 +6,7 @@ install:            ## install Python + Node dependencies and the Chromium brows
 	npm install
 
 demo:               ## offline demo: mock data -> reports/demo_brand/report.html
-	cd worker && python -m threads_analyzer analyze demo_brand --source mock
+	cd worker && python -m threads_analyzer analyze demo_brand --source mock --target 60
 
 test:               ## run Python + TypeScript unit tests
 	cd worker && python -m pytest -q

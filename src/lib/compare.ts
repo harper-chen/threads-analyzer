@@ -1,0 +1,286 @@
+// Pure helpers for the multi-account comparison page (unit-tested in compare.test.ts).
+import type { Summary } from "./types";
+
+export interface CompareAccount {
+  jobId: string;
+  username: string;
+  source: string | null;
+  summary: Summary;
+}
+
+export const ACCOUNT_COLORS = ["#4f46e5", "#f59e0b", "#10b981", "#e11d48"];
+
+/** Effects smaller than this are treated as "no real difference" (same rule as the single-account report). */
+export const MIN_EFFECT = 0.1;
+
+const avgInteractions = (s: Summary) =>
+  s.overview.avg_likes + s.overview.avg_replies + s.overview.avg_reposts + s.overview.avg_quotes;
+
+/** Average interactions per post per 1,000 followers — the size-neutral way to compare accounts. */
+export function per1kFollowers(s: Summary): number | null {
+  const f = s.overview.follower_count;
+  return f && f > 0 ? (avgInteractions(s) / f) * 1000 : null;
+}
+
+/** Replies per 100 likes: how much a post sparks conversation rather than a passive like. */
+export function repliesPer100Likes(s: Summary): number | null {
+  return s.overview.avg_likes > 0 ? (s.overview.avg_replies / s.overview.avg_likes) * 100 : null;
+}
+
+export function spanDays(s: Summary): number {
+  const from = Date.parse(s.overview.date_from);
+  const to = Date.parse(s.overview.date_to);
+  if (Number.isNaN(from) || Number.isNaN(to)) return 1;
+  return Math.max(1, Math.round((to - from) / 86_400_000) + 1);
+}
+
+/** Posting frequency in posts per week over the analysed period. */
+export function postsPerWeek(s: Summary): number {
+  return (s.overview.post_count / spanDays(s)) * 7;
+}
+
+export interface Metric {
+  key: string;
+  label: string;
+  hint?: string;
+  get: (s: Summary) => number | null;
+  better: "high" | "low" | null; // null = descriptive, no winner
+  format: "num" | "pct" | "dec";
+}
+
+export const METRICS: Metric[] = [
+  { key: "per1k", label: "每千粉絲互動數", hint: "（like+reply+repost+quote）÷ 粉絲數 × 1000，排除帳號大小的影響", get: per1kFollowers, better: "high", format: "dec" },
+  { key: "median_likes", label: "中位數 like", hint: "不受單篇爆文影響", get: (s) => s.overview.median_likes, better: "high", format: "num" },
+  { key: "avg_likes", label: "平均 like", get: (s) => s.overview.avg_likes, better: "high", format: "num" },
+  { key: "avg_replies", label: "平均 reply", get: (s) => s.overview.avg_replies, better: "high", format: "num" },
+  { key: "reply_ratio", label: "每 100 like 的回覆數", hint: "越高代表越能引發討論", get: repliesPer100Likes, better: "high", format: "dec" },
+  { key: "avg_reposts", label: "平均 repost", get: (s) => s.overview.avg_reposts, better: "high", format: "num" },
+  { key: "followers", label: "粉絲數", get: (s) => s.overview.follower_count, better: null, format: "num" },
+  { key: "per_week", label: "每週發文數", get: postsPerWeek, better: null, format: "dec" },
+];
+
+export function formatValue(v: number | null, format: Metric["format"]): string {
+  if (v === null || v === undefined || Number.isNaN(v)) return "—";
+  if (format === "pct") return `${(v * 100).toFixed(1)}%`;
+  if (format === "dec") return v.toFixed(v >= 100 ? 0 : 1);
+  return v.toLocaleString("zh-TW", { maximumFractionDigits: 1 });
+}
+
+/** Indexes of the best value(s). Empty when there is no winner or the gap is below MIN_EFFECT. */
+export function winners(values: (number | null)[], better: Metric["better"]): number[] {
+  if (!better) return [];
+  const valid = values.map((v, i) => [v, i] as const).filter(([v]) => v !== null && !Number.isNaN(v)) as [number, number][];
+  if (valid.length < 2) return [];
+  const sorted = [...valid].sort((a, b) => (better === "high" ? b[0] - a[0] : a[0] - b[0]));
+  const best = sorted[0][0];
+  const runnerUp = sorted[1][0];
+  const gap = better === "high" ? (best - runnerUp) / Math.max(Math.abs(runnerUp), 1e-9) : (runnerUp - best) / Math.max(Math.abs(best), 1e-9);
+  if (gap < MIN_EFFECT) return [];
+  return valid.filter(([v]) => v === best).map(([, i]) => i);
+}
+
+// ---------------------------------------------------------------------------
+// fairness checks
+// ---------------------------------------------------------------------------
+export function baselineWarnings(accounts: CompareAccount[]): string[] {
+  const out: string[] = [];
+  const counts = accounts.map((a) => a.summary.overview.post_count);
+  const maxC = Math.max(...counts), minC = Math.min(...counts);
+  if (minC > 0 && (maxC - minC) / maxC > 0.2) {
+    out.push(`各帳號的分析篇數差異較大（${minC}–${maxC} 篇），篇數少的帳號平均值較不穩定。建議以相同的目標篇數重新分析。`);
+  }
+  const spans = accounts.map((a) => spanDays(a.summary));
+  if (Math.max(...spans) / Math.min(...spans) >= 3) {
+    out.push(`各帳號的資料期間長短差很多（${Math.min(...spans)}–${Math.max(...spans)} 天），發文頻率不同會影響平均值，比較時請留意。`);
+  }
+  const bases = new Set(accounts.map((a) => a.summary.overview.engagement_basis));
+  if (bases.size > 1) {
+    out.push("各帳號的互動率計算基準不同，因此不比較互動率，改用「每千粉絲互動數」與中位數。");
+  }
+  const noFollowers = accounts.filter((a) => !a.summary.overview.follower_count).map((a) => `@${a.username}`);
+  if (noFollowers.length) out.push(`${noFollowers.join("、")} 沒有粉絲數資料，無法計算每千粉絲互動數。`);
+  if (accounts.some((a) => a.summary.meta.is_mock)) out.push("部分帳號使用 mock 測試資料，數值為模擬。");
+  return out;
+}
+
+// ---------------------------------------------------------------------------
+// content strategy
+// ---------------------------------------------------------------------------
+export interface TypeShare {
+  key: string;
+  label: string;
+  share: number;
+  count: number;
+  rate: number | null;
+}
+
+export function typeShares(s: Summary): TypeShare[] {
+  const total = s.post_types.reduce((n, t) => n + t.count, 0) || 1;
+  return s.post_types
+    .filter((t) => t.count > 0)
+    .map((t) => ({ key: String(t.key), label: t.label, share: t.count / total, count: t.count, rate: t.avg_engagement_rate }))
+    .sort((a, b) => b.share - a.share);
+}
+
+/** The post type with the best average engagement inside this account (≥3 posts so it is not a fluke). */
+export function bestType(s: Summary): TypeShare | null {
+  const eligible = typeShares(s).filter((t) => t.count >= 3 && t.rate !== null);
+  return eligible.sort((a, b) => (b.rate ?? 0) - (a.rate ?? 0))[0] ?? null;
+}
+
+export interface HourProfile {
+  counts: number[]; // posts per hour 0–23
+  peakHour: number | null; // hour with the most posts
+  bestHour: number | null; // hour with the best average likes (≥2 posts)
+}
+
+export function hourProfile(s: Summary): HourProfile {
+  const counts = Array.from({ length: 24 }, () => 0);
+  for (const b of s.time.by_hour) counts[Number(b.key)] = b.count;
+  const peak = Math.max(...counts);
+  const peakHour = peak > 0 ? counts.indexOf(peak) : null;
+  const eligible = s.time.by_hour.filter((b) => b.count >= 2);
+  const best = eligible.sort((a, b) => b.avg_likes - a.avg_likes)[0];
+  return { counts, peakHour, bestHour: best ? Number(best.key) : null };
+}
+
+export const hourLabel = (h: number | null) => (h === null ? "—" : `${String(h).padStart(2, "0")}:00`);
+
+// ---------------------------------------------------------------------------
+// auto-generated conclusions (observation → hypothesis → verification)
+// ---------------------------------------------------------------------------
+export interface Conclusion {
+  id: string;
+  title: string;
+  evidence: string;
+  hypothesis: string;
+  verify: string;
+  strong: boolean;
+}
+
+const ratio = (a: number, b: number) => (b > 0 ? a / b : Infinity);
+const times = (r: number) => (r >= 1.95 ? `${r.toFixed(1)} 倍` : `高 ${Math.round((r - 1) * 100)}%`);
+
+function leaderAndRest(accounts: CompareAccount[], get: (s: Summary) => number | null) {
+  const vals = accounts
+    .map((a) => ({ a, v: get(a.summary) }))
+    .filter((x): x is { a: CompareAccount; v: number } => x.v !== null && !Number.isNaN(x.v));
+  if (vals.length < 2) return null;
+  vals.sort((x, y) => y.v - x.v);
+  return { top: vals[0], second: vals[1], last: vals[vals.length - 1] };
+}
+
+/** With 3+ accounts, say so when the leader is only marginally ahead of the runner-up. */
+function closeCall(x: { top: { v: number }; second: { a: CompareAccount; v: number }; last: { a: CompareAccount } }, digits = 1): string {
+  if (x.second.a.jobId === x.last.a.jobId) return "";
+  const r = ratio(x.top.v, x.second.v);
+  return r - 1 < MIN_EFFECT ? `（與第二名 @${x.second.a.username} 的 ${x.second.v.toFixed(digits)} 差距不到 10%）` : "";
+}
+
+export function buildConclusions(accounts: CompareAccount[]): Conclusion[] {
+  const out: Conclusion[] = [];
+
+  // 1. size-neutral engagement
+  const eng = leaderAndRest(accounts, per1kFollowers);
+  if (eng) {
+    const r = ratio(eng.top.v, eng.last.v);
+    out.push({
+      id: "per1k",
+      title: `@${eng.top.a.username} 的內容效率最高`,
+      evidence: `每千粉絲平均互動 ${eng.top.v.toFixed(1)}，比 @${eng.last.a.username}（${eng.last.v.toFixed(1)}）${times(r)}${closeCall(eng)}。這個指標已排除帳號大小的影響。`,
+      hypothesis: "可能是內容與受眾的契合度較高，或粉絲黏著度較好；也可能是粉絲數較少的帳號天生互動率較高（小帳號效應）。",
+      verify: `檢視 @${eng.top.a.username} 互動最高的貼文主題與格式，選 1–2 種在其他帳號複製測試 2 週，比較每千粉絲互動是否提升。`,
+      strong: r - 1 >= MIN_EFFECT,
+    });
+  } else {
+    const med = leaderAndRest(accounts, (s) => s.overview.median_likes);
+    if (med) {
+      const r = ratio(med.top.v, med.last.v);
+      out.push({
+        id: "median",
+        title: `@${med.top.a.username} 的一般貼文表現最好`,
+        evidence: `中位數 like ${med.top.v.toLocaleString("zh-TW")}，比 @${med.last.a.username}（${med.last.v.toLocaleString("zh-TW")}）${times(r)}。因缺少粉絲數，未排除帳號大小的影響。`,
+        hypothesis: "可能反映帳號規模差異，而不一定是內容品質差異。",
+        verify: "取得粉絲數（或使用官方 API 的曝光數）後重新比較每千粉絲互動數。",
+        strong: r - 1 >= MIN_EFFECT,
+      });
+    }
+  }
+
+  // 2. conversation
+  const conv = leaderAndRest(accounts, repliesPer100Likes);
+  if (conv) {
+    const r = ratio(conv.top.v, conv.last.v);
+    out.push({
+      id: "conversation",
+      title: `@${conv.top.a.username} 最能引發討論`,
+      evidence: `每 100 個 like 帶來 ${conv.top.v.toFixed(1)} 則回覆，@${conv.last.a.username} 只有 ${conv.last.v.toFixed(1)} 則（${times(r)}）${closeCall(conv)}。`,
+      hypothesis: "可能較常使用提問、徵求意見或有爭議性的開頭，讓讀者有理由留言，而不只是按讚。",
+      verify: `在 @${conv.last.a.username} 的貼文結尾加入明確提問，連續 10 篇與前 10 篇比較每 100 like 的回覆數。`,
+      strong: r - 1 >= MIN_EFFECT,
+    });
+  }
+
+  // 3. frequency vs per-post performance
+  const freq = leaderAndRest(accounts, postsPerWeek);
+  if (freq) {
+    const r = ratio(freq.top.v, freq.last.v);
+    const topMedian = freq.top.a.summary.overview.median_likes;
+    const lastMedian = freq.last.a.summary.overview.median_likes;
+    const tradeOff = topMedian < lastMedian;
+    out.push({
+      id: "frequency",
+      title: tradeOff ? `@${freq.top.a.username} 發得最勤，但單篇表現較低` : `@${freq.top.a.username} 發得最勤，單篇表現也沒有被稀釋`,
+      evidence: `每週約 ${freq.top.v.toFixed(1)} 篇，@${freq.last.a.username} 約 ${freq.last.v.toFixed(1)} 篇（${times(r)}）；中位數 like 分別為 ${topMedian.toLocaleString("zh-TW")} 與 ${lastMedian.toLocaleString("zh-TW")}。`,
+      hypothesis: tradeOff
+        ? "高頻發文可能讓單篇觸及被分散，或內容品質較不平均。"
+        : "受眾對高頻內容接受度高，頻率可能不是目前的瓶頸。",
+      verify: "固定其他條件，將發文頻率調整 ±30% 維持 2 週，觀察每週總互動與單篇中位數的變化。",
+      strong: r - 1 >= MIN_EFFECT,
+    });
+  }
+
+  // 4. content mix: the leader's best type vs how much the others use it
+  const leader = eng?.top.a ?? accounts[0];
+  const lt = bestType(leader.summary);
+  if (lt) {
+    const others = accounts
+      .filter((a) => a.jobId !== leader.jobId)
+      .map((a) => ({ a, share: typeShares(a.summary).find((t) => t.key === lt.key)?.share ?? 0 }));
+    const lowest = others.sort((x, y) => x.share - y.share)[0];
+    if (lowest) {
+      const gap = lt.share - lowest.share;
+      out.push({
+        id: "mix",
+        title: `「${lt.label}」是 @${leader.username} 的強項`,
+        evidence: `這類貼文在 @${leader.username} 佔 ${Math.round(lt.share * 100)}%，且是該帳號平均互動最高的類型；@${lowest.a.username} 只有 ${Math.round(lowest.share * 100)}% 的貼文屬於此類型。`,
+        hypothesis: "內容格式的差異可能是兩個帳號表現落差的原因之一。",
+        verify: `請 @${lowest.a.username} 將「${lt.label}」的比例提高到 ${Math.min(80, Math.round(lt.share * 100))}% 左右，觀察 2–3 週的互動變化。`,
+        strong: gap >= MIN_EFFECT,
+      });
+    }
+  }
+
+  return out;
+}
+
+// ---------------------------------------------------------------------------
+// CSV export
+// ---------------------------------------------------------------------------
+export function comparisonTable(accounts: CompareAccount[]): { columns: string[]; rows: Record<string, unknown>[] } {
+  const cols = ["指標", ...accounts.map((a) => `@${a.username}`)];
+  const row = (label: string, vals: unknown[]) => Object.fromEntries([["指標", label], ...vals.map((v, i) => [cols[i + 1], v])]);
+  const rows = [
+    row("分析篇數", accounts.map((a) => a.summary.overview.post_count)),
+    row("資料期間", accounts.map((a) => `${a.summary.overview.date_from} ~ ${a.summary.overview.date_to}`)),
+    row("資料來源", accounts.map((a) => a.source ?? "")),
+    ...METRICS.map((m) => row(m.label, accounts.map((a) => {
+      const v = m.get(a.summary);
+      return v === null ? "" : Number(v.toFixed(2));
+    }))),
+    row("最佳貼文類型（≥3 篇）", accounts.map((a) => bestType(a.summary)?.label ?? "")),
+    row("最常發文時段", accounts.map((a) => hourLabel(hourProfile(a.summary).peakHour))),
+    row("互動最好時段（≥2 篇）", accounts.map((a) => hourLabel(hourProfile(a.summary).bestHour))),
+  ];
+  return { columns: cols, rows };
+}
