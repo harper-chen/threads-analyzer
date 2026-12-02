@@ -28,7 +28,7 @@ export async function createJob(_prev: FormState, formData: FormData): Promise<F
   if (!username) return { error: "請輸入有效的 Threads 帳號或網址，例如 @zuck 或 https://www.threads.com/@zuck" };
 
   const source = String(formData.get("source") ?? "auto");
-  const target = Number(formData.get("target") ?? 30);
+  const target = Number(formData.get("target") ?? 55);
   if (!SOURCES.has(source)) return { error: "資料來源選項不正確" };
   if (!Number.isInteger(target) || target < 30 || target > 200) return { error: "目標篇數需介於 30–200" };
 

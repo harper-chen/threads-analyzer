@@ -16,7 +16,7 @@ export default function JobForm() {
           <option value="api">官方 API（限權杖本人帳號）</option>
           <option value="mock">Mock 測試資料</option>
         </select>
-        <input name="target" type="number" min={30} max={200} defaultValue={30} aria-label="目標篇數" style={{ width: 90 }} />
+        <input name="target" type="number" min={30} max={200} defaultValue={55} aria-label="目標篇數" style={{ width: 90 }} />
         <label className="muted row">
           <input type="checkbox" name="force" /> 略過快取
         </label>
