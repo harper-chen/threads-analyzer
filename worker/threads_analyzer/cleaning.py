@@ -90,6 +90,9 @@ def _completeness(p: RawPost) -> int:
     return sum(getattr(p, f) is not None for f in ("text", "views", *COUNT_FIELDS))
 
 
+MEDIA_LABELS = {"text": "純文字", "image": "圖片", "video": "影片", "carousel": "輪播（多張）"}
+
+
 def clean_posts(raw: list[RawPost], tz_name: str = "Asia/Taipei") -> tuple[list[dict[str, Any]], CleaningReport]:
     tz = ZoneInfo(tz_name)
     report = CleaningReport(raw_count=len(raw))
@@ -143,6 +146,7 @@ def clean_posts(raw: list[RawPost], tz_name: str = "Asia/Taipei") -> tuple[list[
             "views": int(p.views) if p.views is not None else None,
             **counts,
             "interactions": sum(counts.values()),
+            "media_type": p.media_type if p.media_type in MEDIA_LABELS else "unknown",
             "missing_fields": missing,
             **text_features(text),
         }

@@ -8,7 +8,7 @@ export interface CompareAccount {
   summary: Summary;
 }
 
-export const ACCOUNT_COLORS = ["#4f46e5", "#f59e0b", "#10b981", "#e11d48"];
+export const ACCOUNT_COLORS = ["#1f5c4a", "#c08a2e", "#44607a", "#b5452f"]; // green, ochre, slate, brick
 
 /** Effects smaller than this are treated as "no real difference" (same rule as the single-account report). */
 export const MIN_EFFECT = 0.1;

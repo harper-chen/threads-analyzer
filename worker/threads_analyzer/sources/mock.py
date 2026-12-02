@@ -38,8 +38,10 @@ def generate_mock_posts(username: str, n: int = 60, now: datetime | None = None)
     now = now or datetime(2026, 11, 29, 12, 0, tzinfo=timezone.utc)
     followers = rng.randint(8_000, 60_000)
     posts: list[RawPost] = []
+    media_rng = random.Random(_seed(username) + 1)  # separate stream keeps the other fields reproducible
 
     for i in range(n):
+        media = media_rng.choices(["text", "image", "carousel", "video"], weights=[55, 28, 9, 8])[0]
         topic = rng.choices(list(_TOPICS), weights=[3, 3, 2, 1])[0]
         text = rng.choice(_TOPICS[topic])
         length_mode = rng.random()
@@ -67,6 +69,7 @@ def generate_mock_posts(username: str, n: int = 60, now: datetime | None = None)
         views = int(followers * rng.uniform(0.25, 0.6) * reach * rng.lognormvariate(0, 0.3))
         quality = {"職場": 1.25, "AI 工具": 1.45, "生活": 0.85, "公告": 0.5}[topic]
         quality *= 0.7 if has_link else 1.0
+        quality *= {"text": 1.0, "image": 1.1, "carousel": 1.2, "video": 1.25}[media]
         quality *= 1.15 if 30 <= len(text) <= 120 else 0.9
         quality *= 1.1 if 19 <= local_hour <= 22 else 1.0  # evening readers are more engaged
         like_rate = 0.025 * quality * rng.lognormvariate(0, 0.25)
@@ -80,7 +83,7 @@ def generate_mock_posts(username: str, n: int = 60, now: datetime | None = None)
             published_at=ts.isoformat().replace("+00:00", "Z"),
             text=text,
             url=f"https://www.threads.com/@{username}/post/M{_seed(username) % 10_000:04d}{i:03d}",
-            views=views, likes=likes, replies=replies, reposts=reposts, quotes=quotes,
+            views=views, likes=likes, replies=replies, reposts=reposts, quotes=quotes, media_type=media,
         ))
 
     # one viral outlier

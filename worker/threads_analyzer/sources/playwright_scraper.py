@@ -50,6 +50,26 @@ def _is_post_node(d: dict) -> bool:
     return "taken_at" in d and ("code" in d or "pk" in d) and "like_count" in d
 
 
+# Instagram/Threads internal media_type codes
+_MEDIA_CODES = {1: "image", 2: "video", 8: "carousel", 19: "text"}
+
+
+def detect_media_type(d: dict) -> str | None:
+    """Best-effort media type from a post node; None when the node gives no hint."""
+    if d.get("carousel_media"):
+        return "carousel"
+    if d.get("video_versions"):
+        return "video"
+    code = d.get("media_type")
+    if code in _MEDIA_CODES:
+        return _MEDIA_CODES[code]
+    if ((d.get("image_versions2") or {}).get("candidates")):
+        return "image"
+    if "media_type" in d or "image_versions2" in d:
+        return "text"
+    return None
+
+
 def parse_post_node(d: dict, username: str) -> RawPost | None:
     owner = (d.get("user") or {}).get("username")
     if owner and owner.lower() != username.lower():
@@ -68,6 +88,7 @@ def parse_post_node(d: dict, username: str) -> RawPost | None:
         replies=info.get("direct_reply_count"),
         reposts=info.get("repost_count", info.get("reshare_count")),
         quotes=info.get("quote_count"),
+        media_type=detect_media_type(d),
     )
 
 

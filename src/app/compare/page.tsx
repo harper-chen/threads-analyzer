@@ -20,11 +20,11 @@ const SECTIONS = [
 ] as const;
 
 const TYPE_COLORS: Record<string, string> = {
-  text_only: "#6366f1",
-  with_link: "#0ea5e9",
-  with_hashtag: "#f59e0b",
-  with_mention: "#10b981",
-  mixed: "#a855f7",
+  text_only: "#1f5c4a",
+  with_link: "#44607a",
+  with_hashtag: "#c08a2e",
+  with_mention: "#7fa89a",
+  mixed: "#b5452f",
 };
 
 export default async function Compare({ searchParams }: { searchParams: Promise<{ ids?: string }> }) {

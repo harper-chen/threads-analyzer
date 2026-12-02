@@ -22,8 +22,8 @@ export function BarChart({ title, labels, values, format = (v) => String(v), hig
     <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={title} fontFamily={FONT} style={{ width: "100%", height: "auto" }}>
       <defs>
         <linearGradient id="barGrad" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor="#7c3aed" />
-          <stop offset="100%" stopColor="#4f46e5" />
+          <stop offset="0%" stopColor="#2d7a63" />
+          <stop offset="100%" stopColor="#1f5c4a" />
         </linearGradient>
       </defs>
       <text x={padL} y={20} fontSize={14} fontWeight={600} fill="var(--ink)">{title}</text>

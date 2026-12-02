@@ -10,6 +10,7 @@ from .analysis import analyze
 from .cleaning import clean_posts
 from .config import Settings
 from .fetch import fetch_posts
+from .topics import analyze_topics
 from .insights import build_observations, llm_recommendations, rule_based_recommendations
 from .nlp import group_analysis
 
@@ -57,6 +58,7 @@ def run_pipeline(username: str, settings: Settings, preference: str = "auto", ta
 
     summary = analyze(rows, fetched.follower_count)
     summary["groups"] = group_analysis(rows)
+    summary["topics"] = analyze_topics(rows, settings, use_llm=use_llm)
     summary["cleaning"] = cleaning_info
     summary["timezone"] = settings.timezone
     observations = build_observations(summary, rows)

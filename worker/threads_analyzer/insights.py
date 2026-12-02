@@ -117,7 +117,42 @@ def build_observations(summary: dict[str, Any], rows: list[dict[str, Any]]) -> l
             "data": {"high": hi["keyword"], "low": lo["keyword"]},
         })
 
-    # 6. outliers
+    # 6. content topics (median interactions, robust to viral posts)
+    topics = [t for t in (summary.get("topics") or {}).get("topics", []) if t["label"] != "其他" and t["count"] >= MIN_N]
+    if len(topics) >= 2:
+        best = max(topics, key=lambda t: t["lift"])
+        most = max(topics, key=lambda t: t["count"])
+        strong = best["lift"] >= 1 + MIN_EFFECT
+        same = best["label"] == most["label"]
+        obs.append({
+            "id": "topics", "strong": strong,
+            "title": f"「{best['label']}」是表現最好的題材" if strong else "各主題的互動差異不大（<10%）",
+            "evidence": f"「{best['label']}」共 {best['count']} 篇，互動率中位數為帳號整體的 {best['lift']} 倍；"
+                        + (f"它也是最常發布的主題。" if same else f"但最常發布的是「{most['label']}」（{most['count']} 篇，{most['lift']} 倍）。"),
+            "kind": "observation",
+            "hypothesis": "這個題材可能最貼近受眾的需求或共鳴點（推測）。" if strong else "受眾對各題材的接受度相近，表現差異可能來自寫法而非主題。",
+            "verify": f"接下來 3 週把「{best['label']}」的比例提高到 40%，其餘條件不變，比較每篇互動中位數。",
+            "data": {"best_topic": best["label"], "most_topic": most["label"]},
+        })
+
+    # 7. media type
+    media = [m for m in summary.get("media_types", []) if m["key"] != "unknown" and m["count"] >= MIN_N]
+    if len(media) >= 2:
+        best = max(media, key=lambda m: m["median_interactions"] or 0)
+        worst = min(media, key=lambda m: m["median_interactions"] or 0)
+        ratio = (best["median_interactions"] or 0) / max(worst["median_interactions"] or 0, 1)
+        obs.append({
+            "id": "media", "strong": ratio >= 1 + MIN_EFFECT,
+            "title": f"「{best['label']}」貼文的互動最高",
+            "evidence": f"「{best['label']}」{best['count']} 篇，每篇互動中位數 {best['median_interactions']:g} 次；"
+                        f"「{worst['label']}」{worst['count']} 篇只有 {worst['median_interactions']:g} 次。",
+            "kind": "observation",
+            "hypothesis": "視覺內容在動態牆上較容易讓人停下來（推測）；也可能與該類貼文的主題有關。",
+            "verify": f"同一主題各做一篇「{best['label']}」與「{worst['label']}」版本，連續 4 組比較互動中位數。",
+            "data": {"best_media": best["label"], "worst_media": worst["label"]},
+        })
+
+    # 8. outliers
     if summary["outliers"]["count"]:
         ids = summary["outliers"]["post_ids"]
         obs.append({
@@ -138,6 +173,8 @@ _PLAYBOOK = {
     "length": ("以 {best_bucket} 作為預設篇幅", "P2", "第 2–3 週"),
     "post_type": ("減少「{worst_label}」貼文，連結改放留言", "P2", "第 2 週起"),
     "keywords": ("增加「{high}」相關主題的比例", "P2", "第 3–4 週"),
+    "topics": ("提高「{best_topic}」主題的發文比例", "P1", "第 1–3 週"),
+    "media": ("多用「{best_media}」形式發布", "P2", "第 2–3 週"),
     "outliers": ("拆解爆文，整理成可重複使用的內容模板", "P3", "第 4 週"),
 }
 
@@ -184,6 +221,8 @@ def _compact_payload(summary: dict[str, Any], observations: list[dict[str, Any]]
         "time_by_weekday": [{k: b[k] for k in ("label", "count", "avg_engagement_rate")} for b in summary["time"]["by_weekday"]],
         "length": summary["length"],
         "post_types": summary["post_types"],
+        "media_types": summary.get("media_types", []),
+        "topics": [{k: t[k] for k in ("label", "count", "median_interactions", "lift")} for t in (summary.get("topics") or {}).get("topics", [])],
         "keywords": summary["keywords"][:10],
         "group_analysis": {g: {"explanation": v.get("explanation"), "keywords": v.get("keywords")}
                            for g, v in (groups.get("groups") or {}).items()},
@@ -230,9 +269,10 @@ RETRYABLE = {429, 500, 503}
 LLM_BUDGET_SECONDS = 100  # whole LLM step; afterwards fall back to rule-based advice
 
 
-def _gemini_generate(prompt: str, settings: Settings, sleep=time.sleep, clock=time.monotonic) -> str:
+def _gemini_generate(prompt: str, settings: Settings, sleep=time.sleep, clock=time.monotonic,
+                     budget: float = LLM_BUDGET_SECONDS) -> str:
     key = {"x-goog-api-key": settings.gemini_api_key}
-    deadline = clock() + LLM_BUDGET_SECONDS
+    deadline = clock() + budget
     if settings.llm_model:
         candidates = [settings.llm_model]
     else:
@@ -291,6 +331,29 @@ def _parse_recs(text: str) -> list[dict[str, Any]]:
     return recs[:5]
 
 
+def has_llm(settings: Settings) -> bool:
+    return bool(settings.anthropic_api_key or settings.openai_api_key or settings.gemini_api_key)
+
+
+def llm_text(prompt: str, settings: Settings, budget: float = LLM_BUDGET_SECONDS) -> str | None:
+    """Send one prompt to whichever LLM is configured. None when no key is set; raises on failure."""
+    if settings.anthropic_api_key:
+        data = _post_json("https://api.anthropic.com/v1/messages", {
+            "model": settings.llm_model or "claude-sonnet-5-5", "max_tokens": 4000,
+            "messages": [{"role": "user", "content": prompt}],
+        }, {"x-api-key": settings.anthropic_api_key, "anthropic-version": "2023-06-01"}, timeout=min(60, budget))
+        return "".join(b.get("text", "") for b in data.get("content", []))
+    if settings.openai_api_key:
+        data = _post_json("https://api.openai.com/v1/chat/completions", {
+            "model": settings.llm_model or "gpt-4o-mini",
+            "messages": [{"role": "user", "content": prompt}],
+        }, {"authorization": f"Bearer {settings.openai_api_key}"}, timeout=min(60, budget))
+        return data["choices"][0]["message"]["content"]
+    if settings.gemini_api_key:
+        return _gemini_generate(prompt, settings, budget=budget)
+    return None
+
+
 def llm_recommendations(summary: dict[str, Any], observations: list[dict[str, Any]], meta: dict[str, Any],
                         settings: Settings) -> list[dict[str, Any]] | None:
     """Return LLM recommendations, or None when no key is configured / the call fails."""
@@ -298,21 +361,8 @@ def llm_recommendations(summary: dict[str, Any], observations: list[dict[str, An
         return None
     prompt = _LLM_PROMPT.format(payload=_compact_payload(summary, observations, meta))
     try:
-        if settings.anthropic_api_key:
-            data = _post_json("https://api.anthropic.com/v1/messages", {
-                "model": settings.llm_model or "claude-sonnet-5-5", "max_tokens": 2000,
-                "messages": [{"role": "user", "content": prompt}],
-            }, {"x-api-key": settings.anthropic_api_key, "anthropic-version": "2023-06-01"})
-            text = "".join(b.get("text", "") for b in data.get("content", []))
-        elif settings.openai_api_key:
-            data = _post_json("https://api.openai.com/v1/chat/completions", {
-                "model": settings.llm_model or "gpt-4o-mini",
-                "messages": [{"role": "user", "content": prompt}],
-            }, {"authorization": f"Bearer {settings.openai_api_key}"})
-            text = data["choices"][0]["message"]["content"]
-        elif settings.gemini_api_key:
-            text = _gemini_generate(prompt, settings)
-        else:
+        text = llm_text(prompt, settings)
+        if text is None:
             return None
         return _parse_recs(text)
     except (urllib.error.URLError, TimeoutError, ValueError, KeyError, IndexError, json.JSONDecodeError) as exc:

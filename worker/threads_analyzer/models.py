@@ -18,6 +18,7 @@ class RawPost:
     replies: int | None = None
     reposts: int | None = None
     quotes: int | None = None
+    media_type: str | None = None  # text | image | video | carousel (None = unknown)
 
     def to_dict(self) -> dict[str, Any]:
         return asdict(self)

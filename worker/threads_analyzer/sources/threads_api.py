@@ -19,6 +19,9 @@ log = logging.getLogger("source.threads_api")
 BASE = "https://graph.threads.net/v1.0"
 
 
+API_MEDIA = {"TEXT_POST": "text", "IMAGE": "image", "VIDEO": "video", "CAROUSEL_ALBUM": "carousel"}
+
+
 def _get(url: str, params: dict[str, Any] | None = None, timeout: float = 20) -> dict:
     if params:
         url = f"{url}?{urllib.parse.urlencode(params)}"
@@ -66,6 +69,7 @@ def fetch_via_api(username: str, target: int, settings: Settings) -> FetchResult
                 url=item.get("permalink"), views=_metric(insights, "views"), likes=_metric(insights, "likes"),
                 replies=_metric(insights, "replies"), reposts=_metric(insights, "reposts"),
                 quotes=_metric(insights, "quotes"),
+                media_type=API_MEDIA.get(item.get("media_type") or ""),
             ))
         url = (page.get("paging") or {}).get("next")
         params = None  # `next` already carries the query string

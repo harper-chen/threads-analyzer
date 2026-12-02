@@ -10,6 +10,7 @@ export const dynamic = "force-dynamic";
 const SECTIONS = [
   ["overview", "總覽"],
   ["top", "Top 貼文"],
+  ["content", "內容主題"],
   ["charts", "圖表"],
   ["keywords", "關鍵字"],
   ["insights", "策略觀察"],
@@ -177,6 +178,54 @@ export default async function JobReport({ params }: { params: Promise<{ id: stri
               ))}
             </tbody>
           </table>
+        </div>
+      </section>
+
+      {/* ---------- content topics & media ---------- */}
+      <section id="content" className="section">
+        <div className="section-head">
+          <div>
+            <div className="eyebrow-label">Content mix</div>
+            <h2>內容主題與媒體類型</h2>
+          </div>
+          <p className="muted">長條＝篇數占比；右側＝每篇互動中位數（不受爆文影響）</p>
+        </div>
+        <div className="grid-content">
+          <div className="card">
+            <div className="spread" style={{ marginBottom: 6 }}>
+              <h3 style={{ margin: 0 }}>內容主題分析</h3>
+              <span className="badge">{s.topics?.source === "llm" ? "LLM 分類" : "關鍵字規則分類"}</span>
+            </div>
+            {s.topics?.topics?.length ? (
+              <>
+                <HBarList
+                  items={s.topics.topics.map((t) => ({
+                    label: t.label, count: t.count, share: t.share, median: t.median_interactions, lift: t.lift,
+                    faint: !t.reliable || t.label === "其他", hint: t.example?.text,
+                  }))}
+                />
+                <p className="takeaway">💡 {s.topics.summary}</p>
+              </>
+            ) : (
+              <p className="muted">此報告產生於主題分析上線前，請按「重跑」以取得主題分析。</p>
+            )}
+          </div>
+          <div className="card">
+            <h3 style={{ marginTop: 0 }}>媒體類型分布</h3>
+            {s.media_types?.length ? (
+              <>
+                <HBarList
+                  items={s.media_types.map((m) => ({
+                    label: m.label, count: m.count, share: m.count / ov.post_count, median: m.median_interactions ?? null,
+                    lift: null, faint: m.key === "unknown" || m.count < 3,
+                  }))}
+                />
+                <p className="takeaway">💡 {mediaTakeaway(s.media_types)}</p>
+              </>
+            ) : (
+              <p className="muted">此報告產生於媒體類型分析上線前，請按「重跑」。</p>
+            )}
+          </div>
         </div>
       </section>
 
@@ -401,4 +450,53 @@ export default async function JobReport({ params }: { params: Promise<{ id: stri
       </footer>
     </>
   );
+}
+
+interface HBarItem {
+  label: string;
+  count: number;
+  share: number;
+  median: number | null;
+  lift: number | null;
+  faint?: boolean;
+  hint?: string;
+}
+
+/** Horizontal bars: share of posts, with the median interactions per post on the right. */
+function HBarList({ items }: { items: HBarItem[] }) {
+  const maxShare = Math.max(...items.map((i) => i.share), 0.01);
+  return (
+    <div className="hbars">
+      {items.map((it) => {
+        const tone = it.lift === null ? "" : it.lift >= 1.1 ? "up" : it.lift <= 0.9 ? "down" : "";
+        return (
+          <div key={it.label} className={`hbar ${it.faint ? "faint" : ""}`} title={it.hint ? `代表貼文：${it.hint}` : undefined}>
+            <span className="hbar-label">{it.label}</span>
+            <span className="hbar-track"><span className="hbar-fill" style={{ width: `${(it.share / maxShare) * 100}%` }} /></span>
+            <span className="hbar-count">{it.count} 篇</span>
+            <span className={`hbar-metric ${tone}`}>
+              {it.median === null ? "—" : `${fmtNum(it.median)} 次`}
+              {it.lift !== null && <small> · {it.lift}×</small>}
+            </span>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+function mediaTakeaway(media: { key: string | number; label: string; count: number; median_interactions?: number | null }[]): string {
+  const known = media.filter((m) => m.key !== "unknown");
+  if (!known.length) return "這批資料無法判斷媒體類型。";
+  const most = [...known].sort((a, b) => b.count - a.count)[0];
+  const eligible = known.filter((m) => m.count >= 3 && m.median_interactions != null);
+  let line = `最常使用「${most.label}」（${most.count} 篇）`;
+  if (eligible.length >= 2) {
+    const best = [...eligible].sort((a, b) => (b.median_interactions ?? 0) - (a.median_interactions ?? 0))[0];
+    line += `；互動中位數最高的是「${best.label}」（每篇約 ${fmtNum(best.median_interactions)} 次）`;
+  } else {
+    line += "；其他類型不到 3 篇，暫不比較互動";
+  }
+  const unknown = media.find((m) => m.key === "unknown");
+  return line + (unknown ? `；${unknown.count} 篇無法判斷類型。` : "。");
 }

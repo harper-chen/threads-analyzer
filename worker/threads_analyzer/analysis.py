@@ -5,7 +5,7 @@ from collections import Counter, defaultdict
 from statistics import mean, median
 from typing import Any
 
-from .cleaning import WEEKDAYS_ZH
+from .cleaning import MEDIA_LABELS, WEEKDAYS_ZH
 from .nlp import boilerplate_terms, percentile_ranks, tokenize
 
 KEYWORD_RELIABLE_N = 5  # fewer posts than this => shown faded as "樣本少"
@@ -97,6 +97,14 @@ def _bucket_stats(rows: list[dict], key_fn, labels: list) -> list[dict]:
     return out
 
 
+def _with_median(buckets: list[dict], rows: list[dict], key_fn) -> list[dict]:
+    """Add median interactions per bucket (robust to one viral post)."""
+    for b in buckets:
+        vals = [r["interactions"] for r in rows if key_fn(r) == b["key"]]
+        b["median_interactions"] = median(vals) if vals else None
+    return buckets
+
+
 def analyze(rows: list[dict[str, Any]], follower_count: int | None = None) -> dict[str, Any]:
     if not rows:
         raise ValueError("no posts to analyze")
@@ -145,6 +153,9 @@ def analyze(rows: list[dict[str, Any]], follower_count: int | None = None) -> di
     length_corr = spearman([r["char_count"] for r in rows], [r["weighted_interactions"] for r in rows])
 
     by_type = [b for b in _bucket_stats(rows, lambda r: r["post_type"], list(TYPE_LABELS.items())) if b["count"]]
+    by_media = _with_median([b for b in _bucket_stats(rows, lambda r: r.get("media_type", "unknown"),
+                                                      [*MEDIA_LABELS.items(), ("unknown", "無法判斷")]) if b["count"]],
+                            rows, lambda r: r.get("media_type", "unknown"))
 
     hashtag_rows: dict[str, list[dict]] = defaultdict(list)
     for r in rows:
@@ -186,6 +197,7 @@ def analyze(rows: list[dict[str, Any]], follower_count: int | None = None) -> di
         "time": {"by_weekday": by_weekday, "by_hour": by_hour, "heatmap_weekday_hour": heatmap},
         "length": {"by_bucket": by_length, "spearman_char_vs_interactions": length_corr},
         "post_types": by_type,
+        "media_types": by_media,
         "hashtags": hashtags,
         "keywords": keywords,
         "questions": {

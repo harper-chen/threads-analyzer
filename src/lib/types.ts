@@ -83,6 +83,21 @@ export interface Summary {
   time: { by_weekday: Bucket[]; by_hour: Bucket[]; heatmap_weekday_hour: number[][] };
   length: { by_bucket: Bucket[]; spearman_char_vs_interactions: number | null };
   post_types: Bucket[];
+  media_types?: (Bucket & { median_interactions?: number | null })[];
+  topics?: {
+    source: "llm" | "rule_based";
+    summary: string;
+    topics: {
+      label: string;
+      count: number;
+      share: number;
+      median_interactions: number;
+      avg_interactions: number;
+      lift: number;
+      reliable: boolean;
+      example?: { text: string; url: string | null; interactions: number };
+    }[];
+  };
   hashtags: { tag: string; count: number; avg_engagement_rate: number; lift?: number; reliable?: boolean }[];
   keywords: { keyword: string; count: number; avg_engagement_rate: number; median_engagement_rate?: number; lift: number; reliable?: boolean }[];
   groups: { skipped: boolean; reason?: string; method?: string; groups?: Record<"high" | "mid" | "low", GroupInfo> };
