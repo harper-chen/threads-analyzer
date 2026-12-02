@@ -21,7 +21,7 @@ export default async function Dashboard() {
         <div className="eyebrow">Dashboard</div>
         <h1>我的分析任務</h1>
         <p style={{ margin: "8px 0 0", opacity: 0.85, fontSize: 14 }}>
-          建立任務後會立即啟動雲端 Worker（GitHub Actions），通常 1–4 分鐘內完成，頁面會自動更新。完成後點帳號名稱查看報告。
+          建立任務後會立即啟動 Worker，通常 1–4 分鐘內完成，頁面會自動更新。完成後點帳號名稱查看報告；勾選 2–4 個已完成任務可並排比較。
         </p>
       </header>
       <JobForm />

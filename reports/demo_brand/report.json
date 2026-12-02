@@ -7,22 +7,22 @@
       "date_from": "2026-09-03",
       "date_to": "2026-11-29",
       "follower_count": 27814,
-      "avg_likes": 479.47,
-      "avg_replies": 46.15,
-      "avg_reposts": 27.62,
-      "avg_quotes": 4.92,
-      "median_likes": 387.5,
-      "median_replies": 29.0,
+      "avg_likes": 495.4,
+      "avg_replies": 47.68,
+      "avg_reposts": 28.45,
+      "avg_quotes": 5.23,
+      "median_likes": 398.5,
+      "median_replies": 30.0,
       "avg_views": 14433.7,
-      "avg_engagement_rate": 0.04358,
-      "avg_engagement_rate_excl_outliers": 0.04289,
-      "avg_likes_excl_outliers": 383.1,
+      "avg_engagement_rate": 0.04546,
+      "avg_engagement_rate_excl_outliers": 0.0448,
+      "avg_likes_excl_outliers": 399.31,
       "engagement_basis": "views",
       "engagement_definition": "加權互動率 = (like + 2×reply + 3×repost + 3×quote) ÷ 曝光數"
     },
     "outliers": {
       "method": "IQR：加權互動 > Q3 + 1.5×IQR 視為異常高",
-      "upper_bound": 1327.1,
+      "upper_bound": 1380.4,
       "count": 1,
       "post_ids": [
         "M3977032"
@@ -44,6 +44,48 @@
         "is_outlier": true
       },
       {
+        "post_id": "M3977054",
+        "url": "https://www.threads.com/@demo_brand/post/M3977054",
+        "local_time": "2026-09-15 09:00",
+        "text": "面試前一晚我都會做這三件事\n你們也會這樣嗎？ @friend_4",
+        "likes": 629,
+        "replies": 141,
+        "reposts": 43,
+        "quotes": 16,
+        "views": 13623,
+        "engagement_rate": 0.07986,
+        "post_type": "with_mention",
+        "is_outlier": false
+      },
+      {
+        "post_id": "M3977023",
+        "url": "https://www.threads.com/@demo_brand/post/M3977023",
+        "local_time": "2026-10-19 15:27",
+        "text": "離職前要準備的 5 份文件\n\n分享給也在煩惱的你，希望有幫助。但真的做了之後才發現差很多。",
+        "likes": 476,
+        "replies": 23,
+        "reposts": 27,
+        "quotes": 8,
+        "views": 8004,
+        "engagement_rate": 0.07834,
+        "post_type": "text_only",
+        "is_outlier": false
+      },
+      {
+        "post_id": "M3977021",
+        "url": "https://www.threads.com/@demo_brand/post/M3977021",
+        "local_time": "2026-10-23 21:17",
+        "text": "面試前一晚我都會做這三件事\n\n其實這件事我想了很久，一開始也覺得沒什麼。整理了自己的做法，給大家參考。 #生產力 #自我成長",
+        "likes": 620,
+        "replies": 29,
+        "reposts": 18,
+        "quotes": 5,
+        "views": 9964,
+        "engagement_rate": 0.07497,
+        "post_type": "with_hashtag",
+        "is_outlier": false
+      },
+      {
         "post_id": "M3977052",
         "url": "https://www.threads.com/@demo_brand/post/M3977052",
         "local_time": "2026-11-26 22:57",
@@ -56,48 +98,6 @@
         "engagement_rate": 0.07278,
         "post_type": "text_only",
         "is_outlier": false
-      },
-      {
-        "post_id": "M3977054",
-        "url": "https://www.threads.com/@demo_brand/post/M3977054",
-        "local_time": "2026-09-15 09:00",
-        "text": "面試前一晚我都會做這三件事\n你們也會這樣嗎？ @friend_4",
-        "likes": 572,
-        "replies": 128,
-        "reposts": 39,
-        "quotes": 14,
-        "views": 13623,
-        "engagement_rate": 0.07245,
-        "post_type": "with_mention",
-        "is_outlier": false
-      },
-      {
-        "post_id": "M3977034",
-        "url": "https://www.threads.com/@demo_brand/post/M3977034",
-        "local_time": "2026-11-27 23:40",
-        "text": "履歷寫不出成就？用這個公式\n\n但真的做了之後才發現差很多。整理了自己的做法，給大家參考。",
-        "likes": 913,
-        "replies": 72,
-        "reposts": 40,
-        "quotes": 7,
-        "views": 16857,
-        "engagement_rate": 0.07107,
-        "post_type": "text_only",
-        "is_outlier": false
-      },
-      {
-        "post_id": "M3977014",
-        "url": "https://www.threads.com/@demo_brand/post/M3977014",
-        "local_time": "2026-11-20 12:39",
-        "text": "我每天都在用的 3 個 AI prompt\n有人跟我一樣嗎？ #職場",
-        "likes": 696,
-        "replies": 161,
-        "reposts": 36,
-        "quotes": 10,
-        "views": 16748,
-        "engagement_rate": 0.06902,
-        "post_type": "with_hashtag",
-        "is_outlier": false
       }
     ],
     "time": {
@@ -106,57 +106,57 @@
           "key": 0,
           "label": "週一",
           "count": 8,
-          "avg_engagement_rate": 0.04611,
-          "avg_likes": 392.38,
-          "avg_replies": 33.88
+          "avg_engagement_rate": 0.05033,
+          "avg_likes": 428,
+          "avg_replies": 36.12
         },
         {
           "key": 1,
           "label": "週二",
           "count": 5,
-          "avg_engagement_rate": 0.05198,
-          "avg_likes": 387.8,
-          "avg_replies": 60.4
+          "avg_engagement_rate": 0.05502,
+          "avg_likes": 412.2,
+          "avg_replies": 63.8
         },
         {
           "key": 2,
           "label": "週三",
           "count": 10,
-          "avg_engagement_rate": 0.05154,
-          "avg_likes": 415.8,
-          "avg_replies": 39.9
+          "avg_engagement_rate": 0.05282,
+          "avg_likes": 426.6,
+          "avg_replies": 40.8
         },
         {
           "key": 3,
           "label": "週四",
           "count": 10,
-          "avg_engagement_rate": 0.03932,
-          "avg_likes": 310,
-          "avg_replies": 51.5
+          "avg_engagement_rate": 0.03965,
+          "avg_likes": 311.2,
+          "avg_replies": 51.8
         },
         {
           "key": 4,
           "label": "週五",
           "count": 8,
-          "avg_engagement_rate": 0.04807,
-          "avg_likes": 525,
-          "avg_replies": 45.75
+          "avg_engagement_rate": 0.05018,
+          "avg_likes": 542,
+          "avg_replies": 46.62
         },
         {
           "key": 5,
           "label": "週六",
           "count": 14,
-          "avg_engagement_rate": 0.03557,
-          "avg_likes": 708.07,
-          "avg_replies": 52.79
+          "avg_engagement_rate": 0.03691,
+          "avg_likes": 718.79,
+          "avg_replies": 54.64
         },
         {
           "key": 6,
           "label": "週日",
           "count": 5,
-          "avg_engagement_rate": 0.03892,
-          "avg_likes": 463.8,
-          "avg_replies": 35.4
+          "avg_engagement_rate": 0.04142,
+          "avg_likes": 492.4,
+          "avg_replies": 37.8
         }
       ],
       "by_hour": [
@@ -172,9 +172,9 @@
           "key": 1,
           "label": "01",
           "count": 2,
-          "avg_engagement_rate": 0.02706,
-          "avg_likes": 132,
-          "avg_replies": 8.5
+          "avg_engagement_rate": 0.02791,
+          "avg_likes": 138,
+          "avg_replies": 9
         },
         {
           "key": 2,
@@ -220,49 +220,49 @@
           "key": 7,
           "label": "07",
           "count": 6,
-          "avg_engagement_rate": 0.03372,
-          "avg_likes": 373.83,
-          "avg_replies": 24.5
+          "avg_engagement_rate": 0.03432,
+          "avg_likes": 380.33,
+          "avg_replies": 24.83
         },
         {
           "key": 8,
           "label": "08",
           "count": 5,
-          "avg_engagement_rate": 0.035,
-          "avg_likes": 343.6,
-          "avg_replies": 21.6
+          "avg_engagement_rate": 0.03645,
+          "avg_likes": 355.2,
+          "avg_replies": 22.6
         },
         {
           "key": 9,
           "label": "09",
           "count": 4,
-          "avg_engagement_rate": 0.05122,
-          "avg_likes": 429.75,
-          "avg_replies": 52.25
+          "avg_engagement_rate": 0.05307,
+          "avg_likes": 444,
+          "avg_replies": 55.5
         },
         {
           "key": 10,
           "label": "10",
           "count": 1,
-          "avg_engagement_rate": 0.04957,
-          "avg_likes": 437,
-          "avg_replies": 22
+          "avg_engagement_rate": 0.0547,
+          "avg_likes": 480,
+          "avg_replies": 25
         },
         {
           "key": 11,
           "label": "11",
           "count": 3,
-          "avg_engagement_rate": 0.04413,
-          "avg_likes": 236.33,
-          "avg_replies": 24.33
+          "avg_engagement_rate": 0.04664,
+          "avg_likes": 242.67,
+          "avg_replies": 26
         },
         {
           "key": 12,
           "label": "12",
           "count": 6,
-          "avg_engagement_rate": 0.04969,
-          "avg_likes": 433,
-          "avg_replies": 56.83
+          "avg_engagement_rate": 0.05321,
+          "avg_likes": 460.83,
+          "avg_replies": 59.67
         },
         {
           "key": 13,
@@ -276,17 +276,17 @@
           "key": 14,
           "label": "14",
           "count": 2,
-          "avg_engagement_rate": 0.02558,
-          "avg_likes": 259.5,
-          "avg_replies": 18
+          "avg_engagement_rate": 0.02637,
+          "avg_likes": 264,
+          "avg_replies": 19
         },
         {
           "key": 15,
           "label": "15",
           "count": 3,
-          "avg_engagement_rate": 0.03812,
-          "avg_likes": 409,
-          "avg_replies": 22.67
+          "avg_engagement_rate": 0.0446,
+          "avg_likes": 476.67,
+          "avg_replies": 26.33
         },
         {
           "key": 16,
@@ -300,17 +300,17 @@
           "key": 17,
           "label": "17",
           "count": 4,
-          "avg_engagement_rate": 0.04511,
-          "avg_likes": 304.5,
-          "avg_replies": 38.5
+          "avg_engagement_rate": 0.04751,
+          "avg_likes": 323.75,
+          "avg_replies": 40.75
         },
         {
           "key": 18,
           "label": "18",
           "count": 3,
-          "avg_engagement_rate": 0.03384,
-          "avg_likes": 357.67,
-          "avg_replies": 50.33
+          "avg_engagement_rate": 0.03737,
+          "avg_likes": 393.33,
+          "avg_replies": 55.33
         },
         {
           "key": 19,
@@ -324,17 +324,17 @@
           "key": 20,
           "label": "20",
           "count": 5,
-          "avg_engagement_rate": 0.03535,
-          "avg_likes": 1499.8,
-          "avg_replies": 83.8
+          "avg_engagement_rate": 0.03597,
+          "avg_likes": 1508,
+          "avg_replies": 84.4
         },
         {
           "key": 21,
           "label": "21",
           "count": 4,
-          "avg_engagement_rate": 0.05792,
-          "avg_likes": 493.25,
-          "avg_replies": 67.75
+          "avg_engagement_rate": 0.06171,
+          "avg_likes": 524.25,
+          "avg_replies": 69.25
         },
         {
           "key": 22,
@@ -544,17 +544,17 @@
           "key": "≤30 字",
           "label": "≤30 字",
           "count": 31,
-          "avg_engagement_rate": 0.04081,
-          "avg_likes": 574.71,
-          "avg_replies": 49.94
+          "avg_engagement_rate": 0.04215,
+          "avg_likes": 588.71,
+          "avg_replies": 51.23
         },
         {
           "key": "31–80 字",
           "label": "31–80 字",
           "count": 29,
-          "avg_engagement_rate": 0.04653,
-          "avg_likes": 377.66,
-          "avg_replies": 42.1
+          "avg_engagement_rate": 0.04901,
+          "avg_likes": 395.66,
+          "avg_replies": 43.9
         },
         {
           "key": "81–150 字",
@@ -573,182 +573,262 @@
           "avg_replies": 0.0
         }
       ],
-      "spearman_char_vs_interactions": -0.033
+      "spearman_char_vs_interactions": -0.015
     },
     "post_types": [
       {
         "key": "text_only",
         "label": "純文字",
         "count": 25,
-        "avg_engagement_rate": 0.04511,
-        "avg_likes": 458.68,
-        "avg_replies": 38.96
+        "avg_engagement_rate": 0.04669,
+        "avg_likes": 472.44,
+        "avg_replies": 40.2
       },
       {
         "key": "with_link",
         "label": "含連結",
         "count": 5,
-        "avg_engagement_rate": 0.02771,
-        "avg_likes": 338.2,
-        "avg_replies": 42.2
+        "avg_engagement_rate": 0.02855,
+        "avg_likes": 346.8,
+        "avg_replies": 43.4
       },
       {
         "key": "with_hashtag",
         "label": "含 hashtag",
         "count": 17,
-        "avg_engagement_rate": 0.05,
-        "avg_likes": 720.35,
-        "avg_replies": 68.29
+        "avg_engagement_rate": 0.05227,
+        "avg_likes": 740.88,
+        "avg_replies": 70.06
       },
       {
         "key": "with_mention",
         "label": "含 mention",
         "count": 4,
-        "avg_engagement_rate": 0.0478,
-        "avg_likes": 399.5,
-        "avg_replies": 50.5
+        "avg_engagement_rate": 0.0533,
+        "avg_likes": 441.25,
+        "avg_replies": 56
       },
       {
         "key": "mixed",
         "label": "混合",
         "count": 9,
-        "avg_engagement_rate": 0.03413,
-        "avg_likes": 196.22,
-        "avg_replies": 24.56
+        "avg_engagement_rate": 0.03511,
+        "avg_likes": 202.11,
+        "avg_replies": 24.89
+      }
+    ],
+    "media_types": [
+      {
+        "key": "text",
+        "label": "純文字",
+        "count": 40,
+        "avg_engagement_rate": 0.04519,
+        "avg_likes": 544.58,
+        "avg_replies": 50.9,
+        "median_interactions": 456.5
+      },
+      {
+        "key": "image",
+        "label": "圖片",
+        "count": 14,
+        "avg_engagement_rate": 0.04479,
+        "avg_likes": 368.5,
+        "avg_replies": 47.5,
+        "median_interactions": 496.0
+      },
+      {
+        "key": "video",
+        "label": "影片",
+        "count": 2,
+        "avg_engagement_rate": 0.04711,
+        "avg_likes": 385.5,
+        "avg_replies": 18.5,
+        "median_interactions": 417.5
+      },
+      {
+        "key": "carousel",
+        "label": "輪播（多張）",
+        "count": 4,
+        "avg_engagement_rate": 0.04972,
+        "avg_likes": 502.75,
+        "avg_replies": 30.75,
+        "median_interactions": 612.5
       }
     ],
     "hashtags": [
       {
         "tag": "#自我成長",
         "count": 11,
-        "avg_engagement_rate": 0.04199
+        "avg_engagement_rate": 0.04553,
+        "lift": 1.0,
+        "reliable": true
       },
       {
         "tag": "#職場",
         "count": 10,
-        "avg_engagement_rate": 0.04725
+        "avg_engagement_rate": 0.04927,
+        "lift": 1.18,
+        "reliable": true
       },
       {
         "tag": "#生產力",
         "count": 8,
-        "avg_engagement_rate": 0.04273
+        "avg_engagement_rate": 0.04616,
+        "lift": 1.05,
+        "reliable": true
       },
       {
         "tag": "#ai",
         "count": 7,
-        "avg_engagement_rate": 0.04996
+        "avg_engagement_rate": 0.05069,
+        "lift": 1.15,
+        "reliable": true
       },
       {
         "tag": "#學習",
         "count": 6,
-        "avg_engagement_rate": 0.03842
+        "avg_engagement_rate": 0.03908,
+        "lift": 0.89,
+        "reliable": true
       },
       {
         "tag": "#生活日常",
         "count": 6,
-        "avg_engagement_rate": 0.03284
+        "avg_engagement_rate": 0.03342,
+        "lift": 0.65,
+        "reliable": true
       }
     ],
     "keywords": [
       {
         "keyword": "整理",
         "count": 17,
-        "avg_engagement_rate": 0.04529,
-        "lift": 1.04
-      },
-      {
-        "keyword": "家參",
-        "count": 14,
-        "avg_engagement_rate": 0.04433,
-        "lift": 1.02
+        "avg_engagement_rate": 0.04738,
+        "median_engagement_rate": 0.04634,
+        "lift": 0.97,
+        "reliable": true
       },
       {
         "keyword": "參考",
         "count": 14,
-        "avg_engagement_rate": 0.04433,
-        "lift": 1.02
+        "avg_engagement_rate": 0.04622,
+        "median_engagement_rate": 0.04502,
+        "lift": 0.94,
+        "reliable": true
+      },
+      {
+        "keyword": "家參",
+        "count": 14,
+        "avg_engagement_rate": 0.04622,
+        "median_engagement_rate": 0.04502,
+        "lift": 0.94,
+        "reliable": true
       },
       {
         "keyword": "做法",
         "count": 14,
-        "avg_engagement_rate": 0.04433,
-        "lift": 1.02
+        "avg_engagement_rate": 0.04622,
+        "median_engagement_rate": 0.04502,
+        "lift": 0.94,
+        "reliable": true
       },
       {
         "keyword": "煩惱",
         "count": 14,
-        "avg_engagement_rate": 0.04629,
-        "lift": 1.06
+        "avg_engagement_rate": 0.04908,
+        "median_engagement_rate": 0.04924,
+        "lift": 1.03,
+        "reliable": true
       },
       {
         "keyword": "望有",
         "count": 14,
-        "avg_engagement_rate": 0.04629,
-        "lift": 1.06
+        "avg_engagement_rate": 0.04908,
+        "median_engagement_rate": 0.04924,
+        "lift": 1.03,
+        "reliable": true
       },
       {
         "keyword": "寫更",
         "count": 12,
-        "avg_engagement_rate": 0.04207,
-        "lift": 0.97
-      },
-      {
-        "keyword": "版本",
-        "count": 12,
-        "avg_engagement_rate": 0.04207,
-        "lift": 0.97
-      },
-      {
-        "keyword": "下次",
-        "count": 12,
-        "avg_engagement_rate": 0.04207,
-        "lift": 0.97
-      },
-      {
-        "keyword": "更完",
-        "count": 12,
-        "avg_engagement_rate": 0.04207,
-        "lift": 0.97
+        "avg_engagement_rate": 0.04313,
+        "median_engagement_rate": 0.04133,
+        "lift": 0.87,
+        "reliable": true
       },
       {
         "keyword": "完整",
         "count": 12,
-        "avg_engagement_rate": 0.04207,
-        "lift": 0.97
+        "avg_engagement_rate": 0.04313,
+        "median_engagement_rate": 0.04133,
+        "lift": 0.87,
+        "reliable": true
+      },
+      {
+        "keyword": "下次",
+        "count": 12,
+        "avg_engagement_rate": 0.04313,
+        "median_engagement_rate": 0.04133,
+        "lift": 0.87,
+        "reliable": true
+      },
+      {
+        "keyword": "更完",
+        "count": 12,
+        "avg_engagement_rate": 0.04313,
+        "median_engagement_rate": 0.04133,
+        "lift": 0.87,
+        "reliable": true
+      },
+      {
+        "keyword": "版本",
+        "count": 12,
+        "avg_engagement_rate": 0.04313,
+        "median_engagement_rate": 0.04133,
+        "lift": 0.87,
+        "reliable": true
       },
       {
         "keyword": "現差",
         "count": 11,
-        "avg_engagement_rate": 0.04684,
-        "lift": 1.07
+        "avg_engagement_rate": 0.04929,
+        "median_engagement_rate": 0.0494,
+        "lift": 1.04,
+        "reliable": true
       },
       {
         "keyword": "得沒",
         "count": 10,
-        "avg_engagement_rate": 0.04388,
-        "lift": 1.01
+        "avg_engagement_rate": 0.04615,
+        "median_engagement_rate": 0.04625,
+        "lift": 0.97,
+        "reliable": true
       },
       {
         "keyword": "沒什",
         "count": 10,
-        "avg_engagement_rate": 0.04388,
-        "lift": 1.01
+        "avg_engagement_rate": 0.04615,
+        "median_engagement_rate": 0.04625,
+        "lift": 0.97,
+        "reliable": true
       },
       {
         "keyword": "ai",
         "count": 8,
-        "avg_engagement_rate": 0.052,
-        "lift": 1.19
+        "avg_engagement_rate": 0.05338,
+        "median_engagement_rate": 0.0522,
+        "lift": 1.09,
+        "reliable": true
       }
     ],
     "questions": {
       "with_question": {
         "count": 25,
-        "avg_replies": 65.36
+        "avg_replies": 67.2
       },
       "without_question": {
         "count": 35,
-        "avg_replies": 32.43
+        "avg_replies": 33.74
       }
     },
     "post_counts_by_day": {
@@ -814,16 +894,16 @@
         "high": {
           "label": "高互動",
           "size": 20,
-          "avg_likes": 879.6,
-          "avg_replies": 89.0,
+          "avg_likes": 898.0,
+          "avg_replies": 91.5,
           "features": {
-            "char_count": 34.5,
+            "char_count": 37.25,
             "has_question": 0.55,
-            "has_cta": 0.2,
-            "hashtag_count": 0.35,
+            "has_cta": 0.25,
+            "hashtag_count": 0.4,
             "emoji_count": 0.0,
             "has_link": 0.1,
-            "has_mention": 0.05,
+            "has_mention": 0.1,
             "sentiment": -0.15
           },
           "top_differences": [
@@ -835,13 +915,6 @@
               "relative_diff": -4.0
             },
             {
-              "feature": "hashtag_count",
-              "label": "平均 hashtag 數",
-              "group": 0.35,
-              "overall": 0.8,
-              "relative_diff": -0.562
-            },
-            {
               "feature": "has_link",
               "label": "含連結比例",
               "group": 0.1,
@@ -849,11 +922,18 @@
               "relative_diff": -0.538
             },
             {
-              "feature": "has_mention",
-              "label": "含 mention 比例",
-              "group": 0.05,
-              "overall": 0.083,
-              "relative_diff": -0.4
+              "feature": "hashtag_count",
+              "label": "平均 hashtag 數",
+              "group": 0.4,
+              "overall": 0.8,
+              "relative_diff": -0.5
+            },
+            {
+              "feature": "has_question",
+              "label": "含問句比例",
+              "group": 0.55,
+              "overall": 0.417,
+              "relative_diff": 0.32
             }
           ],
           "keywords": [
@@ -920,24 +1000,6 @@
               }
             },
             {
-              "post_id": "M3977052",
-              "url": "https://www.threads.com/@demo_brand/post/M3977052",
-              "local_time": "2026-11-26 22:57",
-              "text": "面試前一晚我都會做這三件事\n你們也會這樣嗎？",
-              "likes": 678,
-              "replies": 110,
-              "features": {
-                "char_count": 21.0,
-                "has_question": 1.0,
-                "has_cta": 0.0,
-                "hashtag_count": 0.0,
-                "emoji_count": 0.0,
-                "has_link": 0.0,
-                "has_mention": 0.0,
-                "sentiment": 0.0
-              }
-            },
-            {
               "post_id": "M3977034",
               "url": "https://www.threads.com/@demo_brand/post/M3977034",
               "local_time": "2026-11-27 23:40",
@@ -956,12 +1018,30 @@
               }
             },
             {
+              "post_id": "M3977052",
+              "url": "https://www.threads.com/@demo_brand/post/M3977052",
+              "local_time": "2026-11-26 22:57",
+              "text": "面試前一晚我都會做這三件事\n你們也會這樣嗎？",
+              "likes": 678,
+              "replies": 110,
+              "features": {
+                "char_count": 21.0,
+                "has_question": 1.0,
+                "has_cta": 0.0,
+                "hashtag_count": 0.0,
+                "emoji_count": 0.0,
+                "has_link": 0.0,
+                "has_mention": 0.0,
+                "sentiment": 0.0
+              }
+            },
+            {
               "post_id": "M3977054",
               "url": "https://www.threads.com/@demo_brand/post/M3977054",
               "local_time": "2026-09-15 09:00",
               "text": "面試前一晚我都會做這三件事\n你們也會這樣嗎？ @friend_4",
-              "likes": 572,
-              "replies": 128,
+              "likes": 629,
+              "replies": 141,
               "features": {
                 "char_count": 30.0,
                 "has_question": 1.0,
@@ -974,21 +1054,21 @@
               }
             }
           ],
-          "explanation": "可能的成功因素：情緒詞分數 -0.1（全體 0.1）；平均 hashtag 數 0.3（全體 0.8）；含連結比例 10%（全體 22%）（相關性觀察，非因果結論）。"
+          "explanation": "可能的成功因素：情緒詞分數 -0.1（全體 0.1）；含連結比例 10%（全體 22%）；平均 hashtag 數 0.4（全體 0.8）（相關性觀察，非因果結論）。"
         },
         "mid": {
           "label": "中互動",
           "size": 20,
-          "avg_likes": 372.4,
-          "avg_replies": 34.5,
+          "avg_likes": 402.9,
+          "avg_replies": 35.5,
           "features": {
-            "char_count": 31.65,
+            "char_count": 31.05,
             "has_question": 0.45,
-            "has_cta": 0.25,
+            "has_cta": 0.2,
             "hashtag_count": 1.0,
             "emoji_count": 0.0,
             "has_link": 0.1,
-            "has_mention": 0.1,
+            "has_mention": 0.05,
             "sentiment": 0.0
           },
           "top_differences": [
@@ -1007,83 +1087,47 @@
               "relative_diff": -0.538
             },
             {
-              "feature": "hashtag_count",
-              "label": "平均 hashtag 數",
-              "group": 1.0,
-              "overall": 0.8,
-              "relative_diff": 0.25
-            },
-            {
               "feature": "has_mention",
               "label": "含 mention 比例",
-              "group": 0.1,
+              "group": 0.05,
               "overall": 0.083,
-              "relative_diff": 0.2
+              "relative_diff": -0.4
+            },
+            {
+              "feature": "has_cta",
+              "label": "含行動呼籲比例",
+              "group": 0.2,
+              "overall": 0.283,
+              "relative_diff": -0.294
             }
           ],
           "keywords": [
             [
-              "怎麼",
-              1.316
+              "第一",
+              1.238
             ],
             [
-              "履歷",
-              1.221
+              "一份",
+              1.238
             ],
             [
-              "歷寫",
-              1.221
+              "份工",
+              1.238
             ],
             [
-              "寫不",
-              1.221
+              "工作",
+              1.238
             ],
             [
-              "不出",
-              1.221
+              "作最",
+              1.238
             ],
             [
-              "出成",
-              1.221
+              "最該",
+              1.238
             ]
           ],
           "representative_posts": [
-            {
-              "post_id": "M3977038",
-              "url": "https://www.threads.com/@demo_brand/post/M3977038",
-              "local_time": "2026-10-07 10:01",
-              "text": "AI 產出一定要人工檢查的地方\n\n但真的做了之後才發現差很多。下次再寫更完整的版本。分享給也在煩惱的你，希望有幫助。 #AI #生產力",
-              "likes": 437,
-              "replies": 22,
-              "features": {
-                "char_count": 62.0,
-                "has_question": 0.0,
-                "has_cta": 1.0,
-                "hashtag_count": 2.0,
-                "emoji_count": 0.0,
-                "has_link": 0.0,
-                "has_mention": 0.0,
-                "sentiment": -1.0
-              }
-            },
-            {
-              "post_id": "M3977027",
-              "url": "https://www.threads.com/@demo_brand/post/M3977027",
-              "local_time": "2026-10-21 07:37",
-              "text": "履歷寫不出成就？用這個公式",
-              "likes": 442,
-              "replies": 21,
-              "features": {
-                "char_count": 13.0,
-                "has_question": 1.0,
-                "has_cta": 0.0,
-                "hashtag_count": 0.0,
-                "emoji_count": 0.0,
-                "has_link": 0.0,
-                "has_mention": 0.0,
-                "sentiment": 0.0
-              }
-            },
             {
               "post_id": "M3977035",
               "url": "https://www.threads.com/@demo_brand/post/M3977035",
@@ -1121,36 +1165,72 @@
               }
             },
             {
-              "post_id": "M3977016",
-              "url": "https://www.threads.com/@demo_brand/post/M3977016",
-              "local_time": "2026-09-29 20:02",
-              "text": "週末逛了一間超好逛的書店",
-              "likes": 417,
-              "replies": 29,
+              "post_id": "M3977023",
+              "url": "https://www.threads.com/@demo_brand/post/M3977023",
+              "local_time": "2026-10-19 15:27",
+              "text": "離職前要準備的 5 份文件\n\n分享給也在煩惱的你，希望有幫助。但真的做了之後才發現差很多。",
+              "likes": 476,
+              "replies": 23,
               "features": {
-                "char_count": 12.0,
+                "char_count": 41.0,
                 "has_question": 0.0,
-                "has_cta": 0.0,
+                "has_cta": 1.0,
                 "hashtag_count": 0.0,
                 "emoji_count": 0.0,
                 "has_link": 0.0,
                 "has_mention": 0.0,
-                "sentiment": 2.0
+                "sentiment": -1.0
+              }
+            },
+            {
+              "post_id": "M3977018",
+              "url": "https://www.threads.com/@demo_brand/post/M3977018",
+              "local_time": "2026-10-07 19:45",
+              "text": "AI 幫我寫週報，主管沒發現 #職場 #AI",
+              "likes": 452,
+              "replies": 29,
+              "features": {
+                "char_count": 19.0,
+                "has_question": 0.0,
+                "has_cta": 0.0,
+                "hashtag_count": 2.0,
+                "emoji_count": 0.0,
+                "has_link": 0.0,
+                "has_mention": 0.0,
+                "sentiment": 0.0
+              }
+            },
+            {
+              "post_id": "M3977038",
+              "url": "https://www.threads.com/@demo_brand/post/M3977038",
+              "local_time": "2026-10-07 10:01",
+              "text": "AI 產出一定要人工檢查的地方\n\n但真的做了之後才發現差很多。下次再寫更完整的版本。分享給也在煩惱的你，希望有幫助。 #AI #生產力",
+              "likes": 480,
+              "replies": 25,
+              "features": {
+                "char_count": 62.0,
+                "has_question": 0.0,
+                "has_cta": 1.0,
+                "hashtag_count": 2.0,
+                "emoji_count": 0.0,
+                "has_link": 0.0,
+                "has_mention": 0.0,
+                "sentiment": -1.0
               }
             }
           ],
-          "explanation": "表現中等的特徵：情緒詞分數 0.0（全體 0.1）；含連結比例 10%（全體 22%）；平均 hashtag 數 1.0（全體 0.8）（相關性觀察，非因果結論）。"
+          "explanation": "表現中等的特徵：情緒詞分數 0.0（全體 0.1）；含連結比例 10%（全體 22%）；含 mention 比例 5%（全體 8%）（相關性觀察，非因果結論）。"
         },
         "low": {
           "label": "低互動",
           "size": 20,
-          "avg_likes": 186.3,
-          "avg_replies": 14.9,
+          "avg_likes": 185.3,
+          "avg_replies": 16.1,
           "features": {
-            "char_count": 37.8,
+            "char_count": 35.65,
             "has_question": 0.25,
             "has_cta": 0.4,
-            "hashtag_count": 1.05,
+            "hashtag_count": 1.0,
             "emoji_count": 0.0,
             "has_link": 0.45,
             "has_mention": 0.1,
@@ -1208,35 +1288,17 @@
               1.605
             ],
             [
-              "整理",
-              1.529
+              "主管",
+              1.476
             ]
           ],
           "representative_posts": [
-            {
-              "post_id": "M3977044",
-              "url": "https://www.threads.com/@demo_brand/post/M3977044",
-              "local_time": "2026-11-07 12:32",
-              "text": "新文章上線了，連結在這 #學習 #生產力 #自我成長 https://example.com/demo_brand/44",
-              "likes": 121,
-              "replies": 6,
-              "features": {
-                "char_count": 23.0,
-                "has_question": 0.0,
-                "has_cta": 0.0,
-                "hashtag_count": 3.0,
-                "emoji_count": 0.0,
-                "has_link": 1.0,
-                "has_mention": 0.0,
-                "sentiment": 0.0
-              }
-            },
             {
               "post_id": "M3977050",
               "url": "https://www.threads.com/@demo_brand/post/M3977050",
               "local_time": "2026-10-17 18:15",
               "text": "新文章上線了，連結在這 #生活日常 #職場 #生產力 https://example.com/demo_brand/50",
-              "likes": 106,
+              "likes": 117,
               "replies": 8,
               "features": {
                 "char_count": 23.0,
@@ -1286,12 +1348,30 @@
               }
             },
             {
+              "post_id": "M3977044",
+              "url": "https://www.threads.com/@demo_brand/post/M3977044",
+              "local_time": "2026-11-07 12:32",
+              "text": "新文章上線了，連結在這 #學習 #生產力 #自我成長 https://example.com/demo_brand/44",
+              "likes": 151,
+              "replies": 8,
+              "features": {
+                "char_count": 23.0,
+                "has_question": 0.0,
+                "has_cta": 0.0,
+                "hashtag_count": 3.0,
+                "emoji_count": 0.0,
+                "has_link": 1.0,
+                "has_mention": 0.0,
+                "sentiment": 0.0
+              }
+            },
+            {
               "post_id": "M3977057",
               "url": "https://www.threads.com/@demo_brand/post/M3977057",
               "local_time": "2026-10-23 01:22",
               "text": "主管說「你再想想」到底是什麼意思\n\n下次再寫更完整的版本。 #生活日常 https://example.com/demo_brand/57",
-              "likes": 125,
-              "replies": 10,
+              "likes": 137,
+              "replies": 11,
               "features": {
                 "char_count": 32.0,
                 "has_question": 0.0,
@@ -1308,6 +1388,96 @@
         }
       }
     },
+    "topics": {
+      "source": "rule_based",
+      "topics": [
+        {
+          "label": "職場工作",
+          "count": 26,
+          "share": 0.433,
+          "median_interactions": 512.5,
+          "avg_interactions": 551.9,
+          "lift": 1.03,
+          "reliable": true,
+          "example": {
+            "text": "履歷寫不出成就？用這個公式\n\n但真的做了之後才發現差很多。整理了自己的做法，給大家參考。",
+            "url": "https://www.threads.com/@demo_brand/post/M3977034",
+            "interactions": 1032
+          }
+        },
+        {
+          "label": "AI 與科技",
+          "count": 10,
+          "share": 0.167,
+          "median_interactions": 600.0,
+          "avg_interactions": 1276.2,
+          "lift": 1.19,
+          "reliable": true,
+          "example": {
+            "text": "不會寫程式也能做自動化\n\n下次再寫更完整的版本。 #生產力",
+            "url": "https://www.threads.com/@demo_brand/post/M3977032",
+            "interactions": 6991
+          }
+        },
+        {
+          "label": "學習成長",
+          "count": 8,
+          "share": 0.133,
+          "median_interactions": 315.5,
+          "avg_interactions": 352.2,
+          "lift": 0.91,
+          "reliable": true,
+          "example": {
+            "text": "面試前一晚我都會做這三件事\n\n其實這件事我想了很久，一開始也覺得沒什麼。整理了自己的做法，給大家參考。 #生產力 #自我成長",
+            "url": "https://www.threads.com/@demo_brand/post/M3977021",
+            "interactions": 672
+          }
+        },
+        {
+          "label": "生活日常",
+          "count": 6,
+          "share": 0.1,
+          "median_interactions": 214.5,
+          "avg_interactions": 252.2,
+          "lift": 0.56,
+          "reliable": true,
+          "example": {
+            "text": "週末逛了一間超好逛的書店",
+            "url": "https://www.threads.com/@demo_brand/post/M3977016",
+            "interactions": 501
+          }
+        },
+        {
+          "label": "優惠與商品",
+          "count": 1,
+          "share": 0.017,
+          "median_interactions": 103,
+          "avg_interactions": 103.0,
+          "lift": 0.37,
+          "reliable": false,
+          "example": {
+            "text": "活動報名開始\n有人跟我一樣嗎？ https://example.com/demo_brand/6",
+            "url": "https://www.threads.com/@demo_brand/post/M3977006",
+            "interactions": 103
+          }
+        },
+        {
+          "label": "其他",
+          "count": 9,
+          "share": 0.15,
+          "median_interactions": 240,
+          "avg_interactions": 340.0,
+          "lift": 0.67,
+          "reliable": true,
+          "example": {
+            "text": "開會不冷場的小技巧\n\n但真的做了之後才發現差很多。下次再寫更完整的版本。其實這件事我想了很久，一開始也覺得沒什麼。",
+            "url": "https://www.threads.com/@demo_brand/post/M3977047",
+            "interactions": 794
+          }
+        }
+      ],
+      "summary": "最常發布「職場工作」（26 篇，佔 43%）；互動中位數最高的是「AI 與科技」（每篇約 600 次互動）；另有 9 篇無法歸類。"
+    },
     "cleaning": {
       "raw_count": 62,
       "duplicates_removed": 2,
@@ -1317,7 +1487,9 @@
         "quotes": 1,
         "text": 1
       },
-      "final_count": 60
+      "final_count": 60,
+      "collected_count": 60,
+      "analyzed_count": 60
     },
     "timezone": "Asia/Taipei",
     "observations": [
@@ -1325,46 +1497,59 @@
         "id": "questions",
         "strong": true,
         "title": "結尾帶問句的貼文回覆數明顯較多",
-        "evidence": "含問句 25 篇平均 65.36 則回覆，未含問句 35 篇平均 32.43 則（+102%）。",
+        "evidence": "含問句 25 篇平均 67.2 則回覆，未含問句 35 篇平均 33.74 則（+99%）。",
         "kind": "observation",
         "hypothesis": "明確邀請讀者表態，降低留言門檻（推測）。",
         "verify": "同主題貼文隨機一半加入開放式問句，追蹤 2 週回覆數與回覆率。",
         "data": {
-          "with": 65.36,
-          "without": 32.43
+          "with": 67.2,
+          "without": 33.74
         }
       },
       {
         "id": "post_type",
         "strong": true,
-        "title": "「含 hashtag」貼文互動最好，「含連結」最差",
-        "evidence": "含 hashtag 17 篇（+15%），含連結 5 篇（-36%）。",
+        "title": "「含 mention」貼文互動最好，「含連結」最差",
+        "evidence": "含 mention 4 篇（+17%），含連結 5 篇（-37%）。",
         "kind": "observation",
         "hypothesis": "外部連結可能把讀者帶離 Threads，或被演算法降低觸及（推測）。",
         "verify": "連結改放第一則留言，正文保持純文字，比較 2 週互動率。",
         "data": {
-          "best": "with_hashtag",
+          "best": "with_mention",
           "worst": "with_link"
         }
       },
       {
-        "id": "keywords",
+        "id": "topics",
         "strong": true,
-        "title": "提到「ai」的貼文互動較高",
-        "evidence": "「ai」出現在 8 篇，互動率為平均的 1.19 倍；「寫更」12 篇只有 0.97 倍。",
+        "title": "「AI 與科技」是表現最好的題材",
+        "evidence": "「AI 與科技」共 10 篇，互動率中位數為帳號整體的 1.19 倍；但最常發布的是「職場工作」（26 篇，1.03 倍）。",
         "kind": "observation",
-        "hypothesis": "此主題可能更貼近受眾需求（推測，關鍵詞為雙字切分，需人工確認語意）。",
-        "verify": "下個月把該主題比例提高到 30%，觀察整體互動率是否上升。",
+        "hypothesis": "這個題材可能最貼近受眾的需求或共鳴點（推測）。",
+        "verify": "接下來 3 週把「AI 與科技」的比例提高到 40%，其餘條件不變，比較每篇互動中位數。",
         "data": {
-          "high": "ai",
-          "low": "寫更"
+          "best_topic": "AI 與科技",
+          "most_topic": "職場工作"
+        }
+      },
+      {
+        "id": "media",
+        "strong": true,
+        "title": "「輪播（多張）」貼文的互動最高",
+        "evidence": "「輪播（多張）」4 篇，每篇互動中位數 612.5 次；「純文字」40 篇只有 456.5 次。",
+        "kind": "observation",
+        "hypothesis": "視覺內容在動態牆上較容易讓人停下來（推測）；也可能與該類貼文的主題有關。",
+        "verify": "同一主題各做一篇「輪播（多張）」與「純文字」版本，連續 4 組比較互動中位數。",
+        "data": {
+          "best_media": "輪播（多張）",
+          "worst_media": "純文字"
         }
       },
       {
         "id": "outliers",
         "strong": true,
         "title": "有 1 篇爆文拉高平均",
-        "evidence": "平均 like 含爆文為 479.47、排除後為 383.1；中位數 387.5 更能代表一般表現。",
+        "evidence": "平均 like 含爆文為 495.4、排除後為 399.31；中位數 398.5 更能代表一般表現。",
         "kind": "observation",
         "hypothesis": "爆文通常有外部轉發或時事因素（推測）。",
         "verify": "逐篇檢查爆文的轉發來源與發文當天事件，判斷是否可複製。",
@@ -1378,7 +1563,7 @@
         "id": "time_band",
         "strong": false,
         "title": "各時段互動率差異不大（<10%），時段不是主要因素",
-        "evidence": "晚上 18–23 共 20 篇，平均互動率比全體 +8%；清晨 00–05 最低（-8%）。目前最常發文的時段是 早上 06–11（21 篇）。",
+        "evidence": "晚上 18–23 共 20 篇，平均互動率比全體 +7%；清晨 00–05 最低（-11%）。目前最常發文的時段是 早上 06–11（21 篇）。",
         "kind": "observation",
         "hypothesis": "可能與受眾下班後滑手機的習慣有關（推測，需驗證）。",
         "verify": "接下來 2 週，同類型內容各在 晚上 18–23 與 早上 06–11 發 4 篇，比較中位數互動率。",
@@ -1392,13 +1577,26 @@
         "id": "length",
         "strong": false,
         "title": "篇幅長短對互動影響不大",
-        "evidence": "31–80 字 共 29 篇，平均互動率比全體 +7%；字數與加權互動的 Spearman 相關係數為 -0.033（幾乎沒有相關）。",
+        "evidence": "31–80 字 共 29 篇，平均互動率比全體 +8%；字數與加權互動的 Spearman 相關係數為 -0.015（幾乎沒有相關）。",
         "kind": "observation",
         "hypothesis": "字數本身未必是原因，可能反映內容深度或主題差異（推測）。",
         "verify": "把同一主題寫成短版與 31–80 字 兩種版本輪流發布，比較互動率。",
         "data": {
           "best_bucket": "31–80 字",
-          "spearman": -0.033
+          "spearman": -0.015
+        }
+      },
+      {
+        "id": "keywords",
+        "strong": false,
+        "title": "提到「ai」的貼文互動較高",
+        "evidence": "「ai」出現在 8 篇，互動（中位數）為帳號整體中位數的 1.09 倍；「寫更」12 篇只有 0.87 倍。",
+        "kind": "observation",
+        "hypothesis": "此主題可能更貼近受眾需求（推測，關鍵詞為雙字切分，需人工確認語意）。",
+        "verify": "下個月把該主題比例提高到 30%，觀察整體互動率是否上升。",
+        "data": {
+          "high": "ai",
+          "low": "寫更"
         }
       }
     ],
@@ -1415,31 +1613,39 @@
   "recommendations": [
     {
       "title": "每篇結尾加一個具體、好回答的問題",
-      "rationale": "含問句 25 篇平均 65.36 則回覆，未含問句 35 篇平均 32.43 則（+102%）。",
+      "rationale": "含問句 25 篇平均 67.2 則回覆，未含問句 35 篇平均 33.74 則（+99%）。",
       "kind": "建議（依據觀察）",
       "verify": "同主題貼文隨機一半加入開放式問句，追蹤 2 週回覆數與回覆率。",
       "priority": "P1",
       "timeline": "第 1 週起"
     },
     {
+      "title": "提高「AI 與科技」主題的發文比例",
+      "rationale": "「AI 與科技」共 10 篇，互動率中位數為帳號整體的 1.19 倍；但最常發布的是「職場工作」（26 篇，1.03 倍）。",
+      "kind": "建議（依據觀察）",
+      "verify": "接下來 3 週把「AI 與科技」的比例提高到 40%，其餘條件不變，比較每篇互動中位數。",
+      "priority": "P1",
+      "timeline": "第 1–3 週"
+    },
+    {
       "title": "減少「含連結」貼文，連結改放留言",
-      "rationale": "含 hashtag 17 篇（+15%），含連結 5 篇（-36%）。",
+      "rationale": "含 mention 4 篇（+17%），含連結 5 篇（-37%）。",
       "kind": "建議（依據觀察）",
       "verify": "連結改放第一則留言，正文保持純文字，比較 2 週互動率。",
       "priority": "P2",
       "timeline": "第 2 週起"
     },
     {
-      "title": "增加「ai」相關主題的比例",
-      "rationale": "「ai」出現在 8 篇，互動率為平均的 1.19 倍；「寫更」12 篇只有 0.97 倍。",
+      "title": "多用「輪播（多張）」形式發布",
+      "rationale": "「輪播（多張）」4 篇，每篇互動中位數 612.5 次；「純文字」40 篇只有 456.5 次。",
       "kind": "建議（依據觀察）",
-      "verify": "下個月把該主題比例提高到 30%，觀察整體互動率是否上升。",
+      "verify": "同一主題各做一篇「輪播（多張）」與「純文字」版本，連續 4 組比較互動中位數。",
       "priority": "P2",
-      "timeline": "第 3–4 週"
+      "timeline": "第 2–3 週"
     },
     {
       "title": "拆解爆文，整理成可重複使用的內容模板",
-      "rationale": "平均 like 含爆文為 479.47、排除後為 383.1；中位數 387.5 更能代表一般表現。",
+      "rationale": "平均 like 含爆文為 495.4、排除後為 399.31；中位數 398.5 更能代表一般表現。",
       "kind": "建議（依據觀察）",
       "verify": "逐篇檢查爆文的轉發來源與發文當天事件，判斷是否可複製。",
       "priority": "P3",
@@ -1463,6 +1669,7 @@
       "reposts": 10,
       "quotes": 4,
       "interactions": 285,
+      "media_type": "text",
       "missing_fields": [],
       "char_count": 30,
       "hashtags": [
@@ -1482,8 +1689,9 @@
       "weighted_interactions": 326,
       "engagement_rate": 0.06654,
       "is_outlier": false,
-      "group_score": 0.2246,
-      "engagement_group": "low"
+      "group_score": 0.2119,
+      "engagement_group": "low",
+      "topic": "職場工作"
     },
     {
       "post_id": "M3977015",
@@ -1500,6 +1708,7 @@
       "reposts": 12,
       "quotes": 1,
       "interactions": 444,
+      "media_type": "text",
       "missing_fields": [],
       "char_count": 13,
       "hashtags": [],
@@ -1514,8 +1723,9 @@
       "weighted_interactions": 490,
       "engagement_rate": 0.02474,
       "is_outlier": false,
-      "group_score": 0.428,
-      "engagement_group": "mid"
+      "group_score": 0.3941,
+      "engagement_group": "mid",
+      "topic": "職場工作"
     },
     {
       "post_id": "M3977034",
@@ -1532,6 +1742,7 @@
       "reposts": 40,
       "quotes": 7,
       "interactions": 1032,
+      "media_type": "text",
       "missing_fields": [],
       "char_count": 42,
       "hashtags": [],
@@ -1547,7 +1758,8 @@
       "engagement_rate": 0.07107,
       "is_outlier": false,
       "group_score": 0.8983,
-      "engagement_group": "high"
+      "engagement_group": "high",
+      "topic": "職場工作"
     },
     {
       "post_id": "M3977052",
@@ -1564,6 +1776,7 @@
       "reposts": 54,
       "quotes": 18,
       "interactions": 860,
+      "media_type": "text",
       "missing_fields": [],
       "char_count": 21,
       "hashtags": [],
@@ -1578,8 +1791,9 @@
       "weighted_interactions": 1114,
       "engagement_rate": 0.07278,
       "is_outlier": false,
-      "group_score": 0.9153,
-      "engagement_group": "high"
+      "group_score": 0.8898,
+      "engagement_group": "high",
+      "topic": "職場工作"
     },
     {
       "post_id": "M3977014",
@@ -1596,6 +1810,7 @@
       "reposts": 36,
       "quotes": 10,
       "interactions": 903,
+      "media_type": "text",
       "missing_fields": [],
       "char_count": 28,
       "hashtags": [
@@ -1612,8 +1827,9 @@
       "weighted_interactions": 1156,
       "engagement_rate": 0.06902,
       "is_outlier": false,
-      "group_score": 0.9576,
-      "engagement_group": "high"
+      "group_score": 0.9407,
+      "engagement_group": "high",
+      "topic": "AI 與科技"
     },
     {
       "post_id": "M3977012",
@@ -1630,6 +1846,7 @@
       "reposts": 36,
       "quotes": 6,
       "interactions": 529,
+      "media_type": "text",
       "missing_fields": [
         "text"
       ],
@@ -1646,8 +1863,9 @@
       "weighted_interactions": 650,
       "engagement_rate": 0.05036,
       "is_outlier": false,
-      "group_score": 0.661,
-      "engagement_group": "mid"
+      "group_score": 0.6271,
+      "engagement_group": "mid",
+      "topic": "其他"
     },
     {
       "post_id": "M3977055",
@@ -1664,6 +1882,7 @@
       "reposts": 2,
       "quotes": 0,
       "interactions": 115,
+      "media_type": "text",
       "missing_fields": [],
       "char_count": 57,
       "hashtags": [
@@ -1683,8 +1902,9 @@
       "weighted_interactions": 141,
       "engagement_rate": 0.03886,
       "is_outlier": false,
-      "group_score": 0.2076,
-      "engagement_group": "low"
+      "group_score": 0.178,
+      "engagement_group": "low",
+      "topic": "學習成長"
     },
     {
       "post_id": "M3977031",
@@ -1701,6 +1921,7 @@
       "reposts": 42,
       "quotes": 10,
       "interactions": 675,
+      "media_type": "text",
       "missing_fields": [],
       "char_count": 13,
       "hashtags": [],
@@ -1715,8 +1936,9 @@
       "weighted_interactions": 810,
       "engagement_rate": 0.0368,
       "is_outlier": false,
-      "group_score": 0.6907,
-      "engagement_group": "high"
+      "group_score": 0.6568,
+      "engagement_group": "mid",
+      "topic": "職場工作"
     },
     {
       "post_id": "M3977010",
@@ -1733,6 +1955,7 @@
       "reposts": 14,
       "quotes": 1,
       "interactions": 361,
+      "media_type": "text",
       "missing_fields": [],
       "char_count": 13,
       "hashtags": [],
@@ -1747,8 +1970,9 @@
       "weighted_interactions": 412,
       "engagement_rate": 0.04809,
       "is_outlier": false,
-      "group_score": 0.3771,
-      "engagement_group": "mid"
+      "group_score": 0.3602,
+      "engagement_group": "mid",
+      "topic": "職場工作"
     },
     {
       "post_id": "M3977039",
@@ -1765,6 +1989,7 @@
       "reposts": 21,
       "quotes": 3,
       "interactions": 392,
+      "media_type": "text",
       "missing_fields": [],
       "char_count": 13,
       "hashtags": [],
@@ -1779,8 +2004,9 @@
       "weighted_interactions": 465,
       "engagement_rate": 0.04772,
       "is_outlier": false,
-      "group_score": 0.4322,
-      "engagement_group": "mid"
+      "group_score": 0.4153,
+      "engagement_group": "mid",
+      "topic": "職場工作"
     },
     {
       "post_id": "M3977051",
@@ -1797,6 +2023,7 @@
       "reposts": 27,
       "quotes": 3,
       "interactions": 578,
+      "media_type": "text",
       "missing_fields": [],
       "char_count": 23,
       "hashtags": [
@@ -1813,8 +2040,9 @@
       "weighted_interactions": 732,
       "engagement_rate": 0.05837,
       "is_outlier": false,
-      "group_score": 0.7881,
-      "engagement_group": "high"
+      "group_score": 0.7627,
+      "engagement_group": "high",
+      "topic": "職場工作"
     },
     {
       "post_id": "M3977035",
@@ -1831,6 +2059,7 @@
       "reposts": 20,
       "quotes": 7,
       "interactions": 353,
+      "media_type": "text",
       "missing_fields": [],
       "char_count": 22,
       "hashtags": [
@@ -1850,8 +2079,9 @@
       "weighted_interactions": 474,
       "engagement_rate": 0.02518,
       "is_outlier": false,
-      "group_score": 0.5424,
-      "engagement_group": "mid"
+      "group_score": 0.5339,
+      "engagement_group": "mid",
+      "topic": "學習成長"
     },
     {
       "post_id": "M3977013",
@@ -1868,6 +2098,7 @@
       "reposts": 6,
       "quotes": 1,
       "interactions": 301,
+      "media_type": "text",
       "missing_fields": [],
       "char_count": 16,
       "hashtags": [],
@@ -1882,8 +2113,9 @@
       "weighted_interactions": 328,
       "engagement_rate": 0.02277,
       "is_outlier": false,
-      "group_score": 0.2585,
-      "engagement_group": "low"
+      "group_score": 0.2542,
+      "engagement_group": "low",
+      "topic": "職場工作"
     },
     {
       "post_id": "M3977025",
@@ -1900,6 +2132,7 @@
       "reposts": 32,
       "quotes": 4,
       "interactions": 965,
+      "media_type": "text",
       "missing_fields": [],
       "char_count": 63,
       "hashtags": [],
@@ -1916,8 +2149,9 @@
       "weighted_interactions": 1092,
       "engagement_rate": 0.0437,
       "is_outlier": false,
-      "group_score": 0.8559,
-      "engagement_group": "high"
+      "group_score": 0.8432,
+      "engagement_group": "high",
+      "topic": "AI 與科技"
     },
     {
       "post_id": "M3977044",
@@ -1929,11 +2163,12 @@
       "hour": 12,
       "text": "新文章上線了，連結在這 #學習 #生產力 #自我成長 https://example.com/demo_brand/44",
       "views": 9301,
-      "likes": 121,
-      "replies": 6,
-      "reposts": 3,
+      "likes": 151,
+      "replies": 8,
+      "reposts": 4,
       "quotes": 0,
-      "interactions": 130,
+      "interactions": 163,
+      "media_type": "video",
       "missing_fields": [],
       "char_count": 23,
       "hashtags": [
@@ -1951,11 +2186,12 @@
       "emoji_count": 0,
       "has_question": false,
       "post_type": "mixed",
-      "weighted_interactions": 142,
-      "engagement_rate": 0.01527,
+      "weighted_interactions": 179,
+      "engagement_rate": 0.01925,
       "is_outlier": false,
-      "group_score": 0.0424,
-      "engagement_group": "low"
+      "group_score": 0.089,
+      "engagement_group": "low",
+      "topic": "學習成長"
     },
     {
       "post_id": "M3977019",
@@ -1967,11 +2203,12 @@
       "hour": 14,
       "text": "直播時間公告\n大家都怎麼做？ https://example.com/demo_brand/19",
       "views": 9980,
-      "likes": 95,
-      "replies": 16,
-      "reposts": 6,
+      "likes": 104,
+      "replies": 18,
+      "reposts": 7,
       "quotes": 1,
-      "interactions": 118,
+      "interactions": 130,
+      "media_type": "image",
       "missing_fields": [],
       "char_count": 13,
       "hashtags": [],
@@ -1985,11 +2222,12 @@
       "emoji_count": 0,
       "has_question": true,
       "post_type": "with_link",
-      "weighted_interactions": 148,
-      "engagement_rate": 0.01483,
+      "weighted_interactions": 164,
+      "engagement_rate": 0.01643,
       "is_outlier": false,
       "group_score": 0.1271,
-      "engagement_group": "low"
+      "engagement_group": "low",
+      "topic": "其他"
     },
     {
       "post_id": "M3977049",
@@ -2006,6 +2244,7 @@
       "reposts": 8,
       "quotes": 2,
       "interactions": 188,
+      "media_type": "text",
       "missing_fields": [],
       "char_count": 61,
       "hashtags": [
@@ -2023,8 +2262,9 @@
       "weighted_interactions": 239,
       "engagement_rate": 0.04052,
       "is_outlier": false,
-      "group_score": 0.3602,
-      "engagement_group": "low"
+      "group_score": 0.3347,
+      "engagement_group": "low",
+      "topic": "生活日常"
     },
     {
       "post_id": "M3977008",
@@ -2036,11 +2276,12 @@
       "hour": 8,
       "text": "直播時間公告\n\n下次再寫更完整的版本。\n留言告訴我你的想法 https://example.com/demo_brand/8",
       "views": 18570,
-      "likes": 170,
-      "replies": 21,
-      "reposts": 8,
+      "likes": 204,
+      "replies": 25,
+      "reposts": 10,
       "quotes": 1,
-      "interactions": 200,
+      "interactions": 240,
+      "media_type": "carousel",
       "missing_fields": [],
       "char_count": 26,
       "hashtags": [],
@@ -2054,11 +2295,12 @@
       "emoji_count": 0,
       "has_question": false,
       "post_type": "with_link",
-      "weighted_interactions": 239,
-      "engagement_rate": 0.01287,
+      "weighted_interactions": 287,
+      "engagement_rate": 0.01546,
       "is_outlier": false,
-      "group_score": 0.2585,
-      "engagement_group": "low"
+      "group_score": 0.2966,
+      "engagement_group": "low",
+      "topic": "其他"
     },
     {
       "post_id": "M3977047",
@@ -2075,6 +2317,7 @@
       "reposts": 51,
       "quotes": 18,
       "interactions": 794,
+      "media_type": "text",
       "missing_fields": [],
       "char_count": 55,
       "hashtags": [],
@@ -2089,8 +2332,9 @@
       "weighted_interactions": 967,
       "engagement_rate": 0.06291,
       "is_outlier": false,
-      "group_score": 0.7669,
-      "engagement_group": "high"
+      "group_score": 0.7415,
+      "engagement_group": "high",
+      "topic": "其他"
     },
     {
       "post_id": "M3977045",
@@ -2102,11 +2346,12 @@
       "hour": 18,
       "text": "面試前一晚我都會做這三件事\n\n但真的做了之後才發現差很多。其實這件事我想了很久，一開始也覺得沒什麼。",
       "views": 17504,
-      "likes": 602,
-      "replies": 42,
-      "reposts": 15,
-      "quotes": 1,
-      "interactions": 660,
+      "likes": 662,
+      "replies": 46,
+      "reposts": 16,
+      "quotes": 2,
+      "interactions": 726,
+      "media_type": "image",
       "missing_fields": [],
       "char_count": 48,
       "hashtags": [],
@@ -2118,11 +2363,12 @@
       "emoji_count": 0,
       "has_question": false,
       "post_type": "text_only",
-      "weighted_interactions": 734,
-      "engagement_rate": 0.04193,
+      "weighted_interactions": 808,
+      "engagement_rate": 0.04616,
       "is_outlier": false,
-      "group_score": 0.75,
-      "engagement_group": "high"
+      "group_score": 0.7712,
+      "engagement_group": "high",
+      "topic": "職場工作"
     },
     {
       "post_id": "M3977021",
@@ -2134,11 +2380,12 @@
       "hour": 21,
       "text": "面試前一晚我都會做這三件事\n\n其實這件事我想了很久，一開始也覺得沒什麼。整理了自己的做法，給大家參考。 #生產力 #自我成長",
       "views": 9964,
-      "likes": 496,
-      "replies": 23,
-      "reposts": 14,
-      "quotes": 4,
-      "interactions": 537,
+      "likes": 620,
+      "replies": 29,
+      "reposts": 18,
+      "quotes": 5,
+      "interactions": 672,
+      "media_type": "video",
       "missing_fields": [],
       "char_count": 58,
       "hashtags": [
@@ -2153,11 +2400,12 @@
       "emoji_count": 0,
       "has_question": false,
       "post_type": "with_hashtag",
-      "weighted_interactions": 596,
-      "engagement_rate": 0.05982,
+      "weighted_interactions": 747,
+      "engagement_rate": 0.07497,
       "is_outlier": false,
-      "group_score": 0.5932,
-      "engagement_group": "mid"
+      "group_score": 0.6271,
+      "engagement_group": "mid",
+      "topic": "學習成長"
     },
     {
       "post_id": "M3977003",
@@ -2174,6 +2422,7 @@
       "reposts": 28,
       "quotes": 3,
       "interactions": 475,
+      "media_type": "text",
       "missing_fields": [],
       "char_count": 52,
       "hashtags": [],
@@ -2190,8 +2439,9 @@
       "weighted_interactions": 557,
       "engagement_rate": 0.03632,
       "is_outlier": false,
-      "group_score": 0.4492,
-      "engagement_group": "mid"
+      "group_score": 0.4068,
+      "engagement_group": "mid",
+      "topic": "AI 與科技"
     },
     {
       "post_id": "M3977057",
@@ -2203,11 +2453,12 @@
       "hour": 1,
       "text": "主管說「你再想想」到底是什麼意思\n\n下次再寫更完整的版本。 #生活日常 https://example.com/demo_brand/57",
       "views": 8160,
-      "likes": 125,
-      "replies": 10,
+      "likes": 137,
+      "replies": 11,
       "reposts": 4,
       "quotes": 1,
-      "interactions": 140,
+      "interactions": 153,
+      "media_type": "image",
       "missing_fields": [],
       "char_count": 32,
       "hashtags": [
@@ -2223,11 +2474,12 @@
       "emoji_count": 0,
       "has_question": false,
       "post_type": "mixed",
-      "weighted_interactions": 160,
-      "engagement_rate": 0.01961,
+      "weighted_interactions": 174,
+      "engagement_rate": 0.02132,
       "is_outlier": false,
-      "group_score": 0.0847,
-      "engagement_group": "low"
+      "group_score": 0.0932,
+      "engagement_group": "low",
+      "topic": "生活日常"
     },
     {
       "post_id": "M3977027",
@@ -2244,6 +2496,7 @@
       "reposts": 11,
       "quotes": 3,
       "interactions": 477,
+      "media_type": "text",
       "missing_fields": [],
       "char_count": 13,
       "hashtags": [],
@@ -2258,8 +2511,9 @@
       "weighted_interactions": 526,
       "engagement_rate": 0.02631,
       "is_outlier": false,
-      "group_score": 0.5042,
-      "engagement_group": "mid"
+      "group_score": 0.4619,
+      "engagement_group": "mid",
+      "topic": "職場工作"
     },
     {
       "post_id": "M3977023",
@@ -2271,11 +2525,12 @@
       "hour": 15,
       "text": "離職前要準備的 5 份文件\n\n分享給也在煩惱的你，希望有幫助。但真的做了之後才發現差很多。",
       "views": 8004,
-      "likes": 397,
-      "replies": 19,
-      "reposts": 23,
-      "quotes": 6,
-      "interactions": 445,
+      "likes": 476,
+      "replies": 23,
+      "reposts": 27,
+      "quotes": 8,
+      "interactions": 534,
+      "media_type": "carousel",
       "missing_fields": [],
       "char_count": 41,
       "hashtags": [],
@@ -2287,11 +2542,12 @@
       "emoji_count": 0,
       "has_question": false,
       "post_type": "text_only",
-      "weighted_interactions": 522,
-      "engagement_rate": 0.06522,
+      "weighted_interactions": 627,
+      "engagement_rate": 0.07834,
       "is_outlier": false,
-      "group_score": 0.3983,
-      "engagement_group": "mid"
+      "group_score": 0.5381,
+      "engagement_group": "mid",
+      "topic": "職場工作"
     },
     {
       "post_id": "M3977050",
@@ -2303,11 +2559,12 @@
       "hour": 18,
       "text": "新文章上線了，連結在這 #生活日常 #職場 #生產力 https://example.com/demo_brand/50",
       "views": 9495,
-      "likes": 106,
+      "likes": 117,
       "replies": 8,
-      "reposts": 5,
-      "quotes": 1,
-      "interactions": 120,
+      "reposts": 6,
+      "quotes": 2,
+      "interactions": 133,
+      "media_type": "image",
       "missing_fields": [],
       "char_count": 23,
       "hashtags": [
@@ -2325,11 +2582,12 @@
       "emoji_count": 0,
       "has_question": false,
       "post_type": "mixed",
-      "weighted_interactions": 140,
-      "engagement_rate": 0.01474,
+      "weighted_interactions": 157,
+      "engagement_rate": 0.01654,
       "is_outlier": false,
-      "group_score": 0.0424,
-      "engagement_group": "low"
+      "group_score": 0.0381,
+      "engagement_group": "low",
+      "topic": "生活日常"
     },
     {
       "post_id": "M3977006",
@@ -2346,6 +2604,7 @@
       "reposts": 5,
       "quotes": 1,
       "interactions": 103,
+      "media_type": "text",
       "missing_fields": [],
       "char_count": 14,
       "hashtags": [],
@@ -2362,8 +2621,9 @@
       "weighted_interactions": 127,
       "engagement_rate": 0.01746,
       "is_outlier": false,
-      "group_score": 0.0551,
-      "engagement_group": "low"
+      "group_score": 0.0508,
+      "engagement_group": "low",
+      "topic": "優惠與商品"
     },
     {
       "post_id": "M3977029",
@@ -2380,6 +2640,7 @@
       "reposts": 11,
       "quotes": 4,
       "interactions": 297,
+      "media_type": "text",
       "missing_fields": [],
       "char_count": 38,
       "hashtags": [
@@ -2397,8 +2658,9 @@
       "weighted_interactions": 340,
       "engagement_rate": 0.05295,
       "is_outlier": false,
-      "group_score": 0.25,
-      "engagement_group": "low"
+      "group_score": 0.2458,
+      "engagement_group": "low",
+      "topic": "生活日常"
     },
     {
       "post_id": "M3977053",
@@ -2415,6 +2677,7 @@
       "reposts": 21,
       "quotes": 9,
       "interactions": 385,
+      "media_type": "text",
       "missing_fields": [],
       "char_count": 79,
       "hashtags": [
@@ -2433,8 +2696,9 @@
       "weighted_interactions": 489,
       "engagement_rate": 0.05181,
       "is_outlier": false,
-      "group_score": 0.5424,
-      "engagement_group": "mid"
+      "group_score": 0.5339,
+      "engagement_group": "mid",
+      "topic": "職場工作"
     },
     {
       "post_id": "M3977022",
@@ -2446,11 +2710,12 @@
       "hour": 7,
       "text": "面試前一晚我都會做這三件事\n\n分享給也在煩惱的你，希望有幫助。",
       "views": 15514,
-      "likes": 391,
-      "replies": 21,
-      "reposts": 28,
-      "quotes": 6,
-      "interactions": 446,
+      "likes": 430,
+      "replies": 23,
+      "reposts": 31,
+      "quotes": 7,
+      "interactions": 491,
+      "media_type": "image",
       "missing_fields": [],
       "char_count": 29,
       "hashtags": [],
@@ -2462,11 +2727,12 @@
       "emoji_count": 0,
       "has_question": false,
       "post_type": "text_only",
-      "weighted_interactions": 535,
-      "engagement_rate": 0.03448,
+      "weighted_interactions": 590,
+      "engagement_rate": 0.03803,
       "is_outlier": false,
-      "group_score": 0.4364,
-      "engagement_group": "mid"
+      "group_score": 0.4788,
+      "engagement_group": "mid",
+      "topic": "職場工作"
     },
     {
       "post_id": "M3977028",
@@ -2483,6 +2749,7 @@
       "reposts": 28,
       "quotes": 9,
       "interactions": 411,
+      "media_type": "text",
       "missing_fields": [],
       "char_count": 63,
       "hashtags": [
@@ -2499,8 +2766,9 @@
       "weighted_interactions": 505,
       "engagement_rate": 0.04634,
       "is_outlier": false,
-      "group_score": 0.3602,
-      "engagement_group": "low"
+      "group_score": 0.3517,
+      "engagement_group": "mid",
+      "topic": "職場工作"
     },
     {
       "post_id": "M3977009",
@@ -2517,6 +2785,7 @@
       "reposts": 70,
       "quotes": 20,
       "interactions": 1027,
+      "media_type": "text",
       "missing_fields": [],
       "char_count": 16,
       "hashtags": [],
@@ -2531,8 +2800,9 @@
       "weighted_interactions": 1249,
       "engagement_rate": 0.0492,
       "is_outlier": false,
-      "group_score": 0.8178,
-      "engagement_group": "high"
+      "group_score": 0.8136,
+      "engagement_group": "high",
+      "topic": "職場工作"
     },
     {
       "post_id": "M3977043",
@@ -2549,6 +2819,7 @@
       "reposts": 9,
       "quotes": 4,
       "interactions": 553,
+      "media_type": "text",
       "missing_fields": [],
       "char_count": 33,
       "hashtags": [],
@@ -2563,8 +2834,9 @@
       "weighted_interactions": 695,
       "engagement_rate": 0.05708,
       "is_outlier": false,
-      "group_score": 0.7839,
-      "engagement_group": "high"
+      "group_score": 0.75,
+      "engagement_group": "high",
+      "topic": "其他"
     },
     {
       "post_id": "M3977018",
@@ -2581,6 +2853,7 @@
       "reposts": 46,
       "quotes": 9,
       "interactions": 536,
+      "media_type": "text",
       "missing_fields": [],
       "char_count": 19,
       "hashtags": [
@@ -2598,8 +2871,9 @@
       "weighted_interactions": 675,
       "engagement_rate": 0.04635,
       "is_outlier": false,
-      "group_score": 0.5975,
-      "engagement_group": "mid"
+      "group_score": 0.5508,
+      "engagement_group": "mid",
+      "topic": "職場工作"
     },
     {
       "post_id": "M3977038",
@@ -2611,11 +2885,12 @@
       "hour": 10,
       "text": "AI 產出一定要人工檢查的地方\n\n但真的做了之後才發現差很多。下次再寫更完整的版本。分享給也在煩惱的你，希望有幫助。 #AI #生產力",
       "views": 11882,
-      "likes": 437,
-      "replies": 22,
-      "reposts": 29,
-      "quotes": 7,
-      "interactions": 495,
+      "likes": 480,
+      "replies": 25,
+      "reposts": 32,
+      "quotes": 8,
+      "interactions": 545,
+      "media_type": "image",
       "missing_fields": [],
       "char_count": 62,
       "hashtags": [
@@ -2630,11 +2905,12 @@
       "emoji_count": 0,
       "has_question": false,
       "post_type": "with_hashtag",
-      "weighted_interactions": 589,
-      "engagement_rate": 0.04957,
+      "weighted_interactions": 650,
+      "engagement_rate": 0.0547,
       "is_outlier": false,
-      "group_score": 0.5212,
-      "engagement_group": "mid"
+      "group_score": 0.5678,
+      "engagement_group": "mid",
+      "topic": "AI 與科技"
     },
     {
       "post_id": "M3977059",
@@ -2646,11 +2922,12 @@
       "hour": 8,
       "text": "主管說「你再想想」到底是什麼意思",
       "views": 6900,
-      "likes": 243,
-      "replies": 12,
-      "reposts": 16,
+      "likes": 267,
+      "replies": 13,
+      "reposts": 18,
       "quotes": 4,
-      "interactions": 275,
+      "interactions": 302,
+      "media_type": "image",
       "missing_fields": [],
       "char_count": 16,
       "hashtags": [],
@@ -2662,11 +2939,12 @@
       "emoji_count": 0,
       "has_question": false,
       "post_type": "text_only",
-      "weighted_interactions": 327,
-      "engagement_rate": 0.04739,
+      "weighted_interactions": 359,
+      "engagement_rate": 0.05203,
       "is_outlier": false,
-      "group_score": 0.1907,
-      "engagement_group": "low"
+      "group_score": 0.2331,
+      "engagement_group": "low",
+      "topic": "職場工作"
     },
     {
       "post_id": "M3977001",
@@ -2683,6 +2961,7 @@
       "reposts": 31,
       "quotes": 3,
       "interactions": 519,
+      "media_type": "text",
       "missing_fields": [],
       "char_count": 22,
       "hashtags": [
@@ -2699,8 +2978,9 @@
       "weighted_interactions": 676,
       "engagement_rate": 0.05883,
       "is_outlier": false,
-      "group_score": 0.6949,
-      "engagement_group": "high"
+      "group_score": 0.661,
+      "engagement_group": "mid",
+      "topic": "AI 與科技"
     },
     {
       "post_id": "M3977040",
@@ -2717,6 +2997,7 @@
       "reposts": 7,
       "quotes": 2,
       "interactions": 469,
+      "media_type": "text",
       "missing_fields": [],
       "char_count": 78,
       "hashtags": [
@@ -2734,7 +3015,8 @@
       "engagement_rate": 0.05187,
       "is_outlier": false,
       "group_score": 0.6695,
-      "engagement_group": "high"
+      "engagement_group": "high",
+      "topic": "學習成長"
     },
     {
       "post_id": "M3977004",
@@ -2746,11 +3028,12 @@
       "hour": 15,
       "text": "第一份工作最該學的不是技能 #職場 #自我成長",
       "views": 25682,
-      "likes": 621,
-      "replies": 34,
-      "reposts": 30,
-      "quotes": 12,
-      "interactions": 697,
+      "likes": 745,
+      "replies": 41,
+      "reposts": 36,
+      "quotes": 14,
+      "interactions": 836,
+      "media_type": "carousel",
       "missing_fields": [],
       "char_count": 21,
       "hashtags": [
@@ -2765,11 +3048,12 @@
       "emoji_count": 0,
       "has_question": false,
       "post_type": "with_hashtag",
-      "weighted_interactions": 815,
-      "engagement_rate": 0.03173,
+      "weighted_interactions": 977,
+      "engagement_rate": 0.03804,
       "is_outlier": false,
-      "group_score": 0.7203,
-      "engagement_group": "high"
+      "group_score": 0.7881,
+      "engagement_group": "high",
+      "topic": "職場工作"
     },
     {
       "post_id": "M3977011",
@@ -2781,11 +3065,12 @@
       "hour": 12,
       "text": "用 AI 整理會議記錄，省下一小時\n你們也會這樣嗎？ #自我成長 #職場",
       "views": 10687,
-      "likes": 389,
-      "replies": 84,
-      "reposts": 11,
-      "quotes": 3,
-      "interactions": 487,
+      "likes": 428,
+      "replies": 93,
+      "reposts": 12,
+      "quotes": 4,
+      "interactions": 537,
+      "media_type": "image",
       "missing_fields": [],
       "char_count": 31,
       "hashtags": [
@@ -2800,11 +3085,12 @@
       "emoji_count": 0,
       "has_question": true,
       "post_type": "with_hashtag",
-      "weighted_interactions": 599,
-      "engagement_rate": 0.05605,
+      "weighted_interactions": 662,
+      "engagement_rate": 0.06194,
       "is_outlier": false,
-      "group_score": 0.6695,
-      "engagement_group": "mid"
+      "group_score": 0.7119,
+      "engagement_group": "high",
+      "topic": "學習成長"
     },
     {
       "post_id": "M3977024",
@@ -2821,6 +3107,7 @@
       "reposts": 10,
       "quotes": 3,
       "interactions": 334,
+      "media_type": "text",
       "missing_fields": [],
       "char_count": 55,
       "hashtags": [],
@@ -2835,8 +3122,9 @@
       "weighted_interactions": 373,
       "engagement_rate": 0.0318,
       "is_outlier": false,
-      "group_score": 0.2669,
-      "engagement_group": "low"
+      "group_score": 0.2627,
+      "engagement_group": "low",
+      "topic": "其他"
     },
     {
       "post_id": "M3977007",
@@ -2848,11 +3136,12 @@
       "hour": 17,
       "text": "履歷寫不出成就？用這個公式",
       "views": 14149,
-      "likes": 646,
-      "replies": 53,
-      "reposts": 39,
+      "likes": 711,
+      "replies": 59,
+      "reposts": 43,
       "quotes": 0,
-      "interactions": 738,
+      "interactions": 813,
+      "media_type": "image",
       "missing_fields": [
         "quotes"
       ],
@@ -2866,11 +3155,12 @@
       "emoji_count": 0,
       "has_question": true,
       "post_type": "text_only",
-      "weighted_interactions": 869,
-      "engagement_rate": 0.06142,
+      "weighted_interactions": 958,
+      "engagement_rate": 0.06771,
       "is_outlier": false,
-      "group_score": 0.8136,
-      "engagement_group": "high"
+      "group_score": 0.839,
+      "engagement_group": "high",
+      "topic": "職場工作"
     },
     {
       "post_id": "M3977016",
@@ -2882,11 +3172,12 @@
       "hour": 20,
       "text": "週末逛了一間超好逛的書店",
       "views": 17053,
-      "likes": 417,
-      "replies": 29,
-      "reposts": 9,
-      "quotes": 0,
-      "interactions": 455,
+      "likes": 458,
+      "replies": 32,
+      "reposts": 10,
+      "quotes": 1,
+      "interactions": 501,
+      "media_type": "image",
       "missing_fields": [],
       "char_count": 12,
       "hashtags": [],
@@ -2898,11 +3189,12 @@
       "emoji_count": 0,
       "has_question": false,
       "post_type": "text_only",
-      "weighted_interactions": 502,
-      "engagement_rate": 0.02944,
+      "weighted_interactions": 555,
+      "engagement_rate": 0.03255,
       "is_outlier": false,
-      "group_score": 0.5466,
-      "engagement_group": "mid"
+      "group_score": 0.6186,
+      "engagement_group": "mid",
+      "topic": "生活日常"
     },
     {
       "post_id": "M3977036",
@@ -2919,6 +3211,7 @@
       "reposts": 18,
       "quotes": 5,
       "interactions": 603,
+      "media_type": "text",
       "missing_fields": [],
       "char_count": 14,
       "hashtags": [],
@@ -2933,8 +3226,9 @@
       "weighted_interactions": 684,
       "engagement_rate": 0.03826,
       "is_outlier": false,
-      "group_score": 0.6992,
-      "engagement_group": "high"
+      "group_score": 0.6737,
+      "engagement_group": "high",
+      "topic": "AI 與科技"
     },
     {
       "post_id": "M3977017",
@@ -2951,6 +3245,7 @@
       "reposts": 12,
       "quotes": 5,
       "interactions": 241,
+      "media_type": "text",
       "missing_fields": [],
       "char_count": 64,
       "hashtags": [
@@ -2969,8 +3264,9 @@
       "weighted_interactions": 290,
       "engagement_rate": 0.01741,
       "is_outlier": false,
-      "group_score": 0.2119,
-      "engagement_group": "low"
+      "group_score": 0.2076,
+      "engagement_group": "low",
+      "topic": "生活日常"
     },
     {
       "post_id": "M3977030",
@@ -2987,6 +3283,7 @@
       "reposts": 6,
       "quotes": 1,
       "interactions": 153,
+      "media_type": "text",
       "missing_fields": [],
       "char_count": 49,
       "hashtags": [],
@@ -3001,8 +3298,9 @@
       "weighted_interactions": 174,
       "engagement_rate": 0.0345,
       "is_outlier": false,
-      "group_score": 0.0763,
-      "engagement_group": "low"
+      "group_score": 0.0593,
+      "engagement_group": "low",
+      "topic": "其他"
     },
     {
       "post_id": "M3977005",
@@ -3019,6 +3317,7 @@
       "reposts": 8,
       "quotes": 2,
       "interactions": 231,
+      "media_type": "text",
       "missing_fields": [
         "views",
         "views(以中位數補)"
@@ -3039,10 +3338,11 @@
       "has_question": false,
       "post_type": "mixed",
       "weighted_interactions": 261,
-      "engagement_rate": 0.04635,
+      "engagement_rate": 0.04772,
       "is_outlier": false,
-      "group_score": 0.1525,
-      "engagement_group": "low"
+      "group_score": 0.1483,
+      "engagement_group": "low",
+      "topic": "學習成長"
     },
     {
       "post_id": "M3977046",
@@ -3059,6 +3359,7 @@
       "reposts": 9,
       "quotes": 2,
       "interactions": 242,
+      "media_type": "text",
       "missing_fields": [],
       "char_count": 20,
       "hashtags": [],
@@ -3073,8 +3374,9 @@
       "weighted_interactions": 294,
       "engagement_rate": 0.0493,
       "is_outlier": false,
-      "group_score": 0.3686,
-      "engagement_group": "mid"
+      "group_score": 0.3347,
+      "engagement_group": "low",
+      "topic": "職場工作"
     },
     {
       "post_id": "M3977000",
@@ -3091,6 +3393,7 @@
       "reposts": 19,
       "quotes": 4,
       "interactions": 300,
+      "media_type": "text",
       "missing_fields": [],
       "char_count": 19,
       "hashtags": [
@@ -3108,8 +3411,9 @@
       "weighted_interactions": 356,
       "engagement_rate": 0.01882,
       "is_outlier": false,
-      "group_score": 0.1949,
-      "engagement_group": "low"
+      "group_score": 0.1864,
+      "engagement_group": "low",
+      "topic": "職場工作"
     },
     {
       "post_id": "M3977032",
@@ -3126,6 +3430,7 @@
       "reposts": 480,
       "quotes": 16,
       "interactions": 6991,
+      "media_type": "text",
       "missing_fields": [],
       "char_count": 26,
       "hashtags": [
@@ -3143,7 +3448,8 @@
       "engagement_rate": 0.08434,
       "is_outlier": true,
       "group_score": 1.0,
-      "engagement_group": "high"
+      "engagement_group": "high",
+      "topic": "AI 與科技"
     },
     {
       "post_id": "M3977026",
@@ -3160,6 +3466,7 @@
       "reposts": 6,
       "quotes": 1,
       "interactions": 161,
+      "media_type": "text",
       "missing_fields": [],
       "char_count": 61,
       "hashtags": [],
@@ -3174,8 +3481,9 @@
       "weighted_interactions": 195,
       "engagement_rate": 0.03017,
       "is_outlier": false,
-      "group_score": 0.1992,
-      "engagement_group": "low"
+      "group_score": 0.1737,
+      "engagement_group": "low",
+      "topic": "其他"
     },
     {
       "post_id": "M3977041",
@@ -3192,6 +3500,7 @@
       "reposts": 12,
       "quotes": 5,
       "interactions": 473,
+      "media_type": "text",
       "missing_fields": [],
       "char_count": 38,
       "hashtags": [
@@ -3212,8 +3521,9 @@
       "weighted_interactions": 577,
       "engagement_rate": 0.06319,
       "is_outlier": false,
-      "group_score": 0.6441,
-      "engagement_group": "mid"
+      "group_score": 0.6356,
+      "engagement_group": "mid",
+      "topic": "AI 與科技"
     },
     {
       "post_id": "M3977054",
@@ -3225,11 +3535,12 @@
       "hour": 9,
       "text": "面試前一晚我都會做這三件事\n你們也會這樣嗎？ @friend_4",
       "views": 13623,
-      "likes": 572,
-      "replies": 128,
-      "reposts": 39,
-      "quotes": 14,
-      "interactions": 753,
+      "likes": 629,
+      "replies": 141,
+      "reposts": 43,
+      "quotes": 16,
+      "interactions": 829,
+      "media_type": "image",
       "missing_fields": [],
       "char_count": 30,
       "hashtags": [],
@@ -3243,11 +3554,12 @@
       "emoji_count": 0,
       "has_question": true,
       "post_type": "with_mention",
-      "weighted_interactions": 987,
-      "engagement_rate": 0.07245,
+      "weighted_interactions": 1088,
+      "engagement_rate": 0.07986,
       "is_outlier": false,
-      "group_score": 0.8814,
-      "engagement_group": "high"
+      "group_score": 0.8898,
+      "engagement_group": "high",
+      "topic": "職場工作"
     },
     {
       "post_id": "M3977033",
@@ -3259,11 +3571,12 @@
       "hour": 12,
       "text": "Claude 跟 ChatGPT 我怎麼分工\n\n整理了自己的做法，給大家參考。分享給也在煩惱的你，希望有幫助。 @friend_5",
       "views": 12935,
-      "likes": 488,
-      "replies": 28,
-      "reposts": 43,
-      "quotes": 16,
-      "interactions": 575,
+      "likes": 586,
+      "replies": 34,
+      "reposts": 52,
+      "quotes": 19,
+      "interactions": 691,
+      "media_type": "carousel",
       "missing_fields": [],
       "char_count": 59,
       "hashtags": [],
@@ -3277,11 +3590,12 @@
       "emoji_count": 0,
       "has_question": false,
       "post_type": "with_mention",
-      "weighted_interactions": 721,
-      "engagement_rate": 0.05574,
+      "weighted_interactions": 867,
+      "engagement_rate": 0.06703,
       "is_outlier": false,
-      "group_score": 0.6102,
-      "engagement_group": "mid"
+      "group_score": 0.6695,
+      "engagement_group": "high",
+      "topic": "AI 與科技"
     },
     {
       "post_id": "M3977048",
@@ -3298,6 +3612,7 @@
       "reposts": 18,
       "quotes": 3,
       "interactions": 705,
+      "media_type": "text",
       "missing_fields": [],
       "char_count": 44,
       "hashtags": [],
@@ -3312,8 +3627,9 @@
       "weighted_interactions": 796,
       "engagement_rate": 0.04909,
       "is_outlier": false,
-      "group_score": 0.7881,
-      "engagement_group": "high"
+      "group_score": 0.7712,
+      "engagement_group": "high",
+      "topic": "職場工作"
     },
     {
       "post_id": "M3977037",
@@ -3325,11 +3641,12 @@
       "hour": 11,
       "text": "主管說「你再想想」到底是什麼意思\n你會選哪一個？ #自我成長 #職場",
       "views": 5679,
-      "likes": 190,
-      "replies": 50,
-      "reposts": 5,
-      "quotes": 1,
-      "interactions": 246,
+      "likes": 209,
+      "replies": 55,
+      "reposts": 6,
+      "quotes": 2,
+      "interactions": 272,
+      "media_type": "image",
       "missing_fields": [],
       "char_count": 31,
       "hashtags": [
@@ -3344,11 +3661,12 @@
       "emoji_count": 0,
       "has_question": true,
       "post_type": "with_hashtag",
-      "weighted_interactions": 308,
-      "engagement_rate": 0.05423,
+      "weighted_interactions": 343,
+      "engagement_rate": 0.0604,
       "is_outlier": false,
-      "group_score": 0.4576,
-      "engagement_group": "mid"
+      "group_score": 0.4746,
+      "engagement_group": "mid",
+      "topic": "職場工作"
     },
     {
       "post_id": "M3977042",
@@ -3360,11 +3678,12 @@
       "hour": 18,
       "text": "面試前一晚我都會做這三件事\n\n分享給也在煩惱的你，希望有幫助。但真的做了之後才發現差很多。\n你們也會這樣嗎？",
       "views": 14049,
-      "likes": 365,
-      "replies": 101,
-      "reposts": 18,
-      "quotes": 3,
-      "interactions": 487,
+      "likes": 401,
+      "replies": 112,
+      "reposts": 19,
+      "quotes": 4,
+      "interactions": 536,
+      "media_type": "image",
       "missing_fields": [],
       "char_count": 51,
       "hashtags": [],
@@ -3376,11 +3695,12 @@
       "emoji_count": 0,
       "has_question": true,
       "post_type": "text_only",
-      "weighted_interactions": 630,
-      "engagement_rate": 0.04484,
+      "weighted_interactions": 694,
+      "engagement_rate": 0.0494,
       "is_outlier": false,
-      "group_score": 0.6864,
-      "engagement_group": "high"
+      "group_score": 0.7203,
+      "engagement_group": "high",
+      "topic": "職場工作"
     },
     {
       "post_id": "M3977056",
@@ -3397,6 +3717,7 @@
       "reposts": 21,
       "quotes": 2,
       "interactions": 597,
+      "media_type": "text",
       "missing_fields": [],
       "char_count": 49,
       "hashtags": [],
@@ -3413,8 +3734,9 @@
       "weighted_interactions": 750,
       "engagement_rate": 0.0497,
       "is_outlier": false,
-      "group_score": 0.822,
-      "engagement_group": "high"
+      "group_score": 0.7966,
+      "engagement_group": "high",
+      "topic": "AI 與科技"
     },
     {
       "post_id": "M3977002",
@@ -3426,11 +3748,12 @@
       "hour": 17,
       "text": "整理房間後心情變好\n\n其實這件事我想了很久，一開始也覺得沒什麼。下次再寫更完整的版本。\n留言告訴我你的想法 @friend_5",
       "views": 7235,
-      "likes": 114,
-      "replies": 26,
-      "reposts": 7,
-      "quotes": 2,
-      "interactions": 149,
+      "likes": 126,
+      "replies": 29,
+      "reposts": 8,
+      "quotes": 3,
+      "interactions": 166,
+      "media_type": "image",
       "missing_fields": [],
       "char_count": 59,
       "hashtags": [],
@@ -3444,11 +3767,12 @@
       "emoji_count": 0,
       "has_question": false,
       "post_type": "with_mention",
-      "weighted_interactions": 193,
-      "engagement_rate": 0.02668,
+      "weighted_interactions": 217,
+      "engagement_rate": 0.02999,
       "is_outlier": false,
       "group_score": 0.2627,
-      "engagement_group": "low"
+      "engagement_group": "low",
+      "topic": "其他"
     },
     {
       "post_id": "M3977020",
@@ -3465,6 +3789,7 @@
       "reposts": 8,
       "quotes": 1,
       "interactions": 278,
+      "media_type": "text",
       "missing_fields": [],
       "char_count": 28,
       "hashtags": [
@@ -3482,8 +3807,9 @@
       "weighted_interactions": 326,
       "engagement_rate": 0.01939,
       "is_outlier": false,
-      "group_score": 0.3941,
-      "engagement_group": "mid"
+      "group_score": 0.3771,
+      "engagement_group": "mid",
+      "topic": "學習成長"
     }
   ]
 }

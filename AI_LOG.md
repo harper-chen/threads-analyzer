@@ -17,11 +17,14 @@
 | ② PRD | 考題的 PRD 要求 | 依 8 大章節撰寫 PRD，含 Given/When/Then 與任務拆解 | 確認範圍、Must/Should/Could 優先級後才開始開發 |
 | ③ 逐項開發 | 每次只給「一個任務 + 對應的 PRD 章節 + 驗收標準」 | 程式碼 + 單元測試 + 執行結果 | 每個任務完成後實際執行，確認符合驗收標準 |
 | ④ 部署與除錯 | 只給**錯誤訊息、終端機畫面、GitHub Actions log** | 原因分析 + 最小範圍的修正 | 判斷修正是否真的解決問題，不是只看測試是否通過 |
+| ⑤ 面試官回饋後迭代 | 面試官的回信原文、他提供的範例報告截圖、我自己看不懂的畫面截圖 | 列出差距與可選方案（含預覽圖），標出各方案的成本與風險 | 決定要做哪些（登入取 50 篇、比較頁改版、主題分析、媒體類型、配色），哪些不做 |
 
 第一輪我給的是「完整的考題需求」，讓 AI 掌握全貌後先整理方向；但**進入開發後，每次只提供該任務需要的上下文**，避免 AI 一次改動整個專案。
 
 ### 1-2 我明確告訴 AI 的限制
-- 爬取時**不登入、不繞過登入牆或驗證碼**；拿不到資料時要 fallback，並在報告上**清楚標示為 mock 資料**。
+- 爬取**預設不登入、不繞過登入牆或驗證碼**；拿不到資料時要 fallback，並在報告上**清楚標示為 mock 資料**。
+- 面試官要求取得 50 篇後，改為「**選用**」的登入模式，但規則是：**由我自己手動登入，程式不經手密碼**；遇到圖片驗證時**不破解**，改從我自己已登入的瀏覽器複製 session；使用專用測試帳號，session 檔案不可進 repo。
+- 帳密、金鑰不可出現在公開 repo：Demo 帳號只寫在繳交信件裡。
 - `service_role` 金鑰只能放在 Worker 和 GitHub Secrets，前端只能用 `anon key` + RLS。
 - 分析核心盡量只用 Python 標準函式庫，讓測試在任何環境都能執行。
 - 差異太小的發現不可以直接變成策略建議（避免把雜訊當結論）。
@@ -54,8 +57,10 @@
 | 清理與分析 | `cleaning.py`、`analysis.py`、`nlp.py` | 去重、缺值、時區、文字特徵；三種互動率基準、IQR 異常值、Spearman 相關；三群組 NLP（同一套特徵 + TF-IDF） |
 | 洞察與 LLM | `insights.py` | 觀察／推測／驗證三段式洞察、規則式建議；Gemini／Claude／OpenAI 的 LLM 建議，含重試、逾時處理、自動換模型 |
 | 輸出 | `report.py`、`__main__.py`、`worker.py` | Markdown／HTML（SVG 圖表）／CSV／JSON 報告、CLI、Supabase 任務佇列 Worker |
-| 前端 | `src/` | 登入（密碼 / Magic Link）、未登入導向、任務建立／重跑／刪除、報告頁、多帳號比較、CSV／JSON 匯出、介面改版 |
-| 測試 | `worker/tests/`、`src/lib/*.test.ts` | 56 個 pytest + 3 個 Node 測試，含 Threads JSON fixture |
+| 內容主題與媒體 | `topics.py`、`sources/playwright_scraper.py` | LLM 為每個帳號歸納主題並分類（失敗時用關鍵字規則）、各主題的數字由程式計算；判斷純文字／圖片／影片／輪播 |
+| 登入 session | `sources/playwright_scraper.py`、`__main__.py` | `login`（自己在瀏覽器登入）與 `login --cookie`（從自己的 Chrome 複製 session），雲端用 GitHub Secret |
+| 前端 | `src/` | 登入（密碼 / Magic Link）、未登入導向、任務建立／重跑／刪除、Dashboard「實際／目標」篇數、報告頁、多帳號比較（`src/lib/compare.ts`：公平性檢查、每千粉絲互動、自動比較結論）、CSV／JSON 匯出、墨綠極簡配色 |
+| 測試 | `worker/tests/`、`src/lib/*.test.ts` | 73 個 pytest + 12 個 Node 測試，含 Threads JSON fixture |
 | 部署 | `.github/workflows/worker.yml`、`Dockerfile.worker`、`docker-compose.yml`、`vercel.json`、`.env.example` | GitHub Actions 排程 Worker、Docker 一鍵啟動、Vercel 設定 |
 
 ---
@@ -66,10 +71,12 @@
 
 | 驗證層級 | 做法 | 結果 |
 |---|---|---|
-| 單元測試 | `python -m pytest -q`、`npm test` | 56 + 3 項全數通過 |
+| 單元測試 | `python -m pytest -q`、`npm test` | 73 + 12 項全數通過 |
 | 型別檢查 | `npm run typecheck`（比 `npm run build` 一次只報一個錯誤更有效率） | 修正後 0 錯誤 |
 | 本機執行 | `npm run build`、`npm run dev`，實際註冊、登入、建立任務 | 正常 |
-| 真實資料 | 用 Playwright 爬取真實帳號 | @kangyongcai 15 篇、@sunshingreenonion 9 篇、@eslite_global 28 篇 |
+| 真實資料 | 用 Playwright 爬取真實帳號 | 未登入：@kangyongcai 15 篇、@sunshingreenonion 9 篇、@eslite_global 28 篇；已登入：蚵仔煎洋芋片品牌帳號 62 篇 |
+| 看 Worker log | 每次跑完看 `scroll batch` 的篇數有沒有一直增加、`logged_in` 是不是 true | 因此發現捲動 bug（見 4-1 第 10 項） |
+| Demo 帳號 | 用無痕視窗、直接複製貼上信件裡的帳密登入，模擬面試官的操作 | 正常 |
 | 雲端部署 | Vercel + Supabase + GitHub Actions，**關閉本機 Worker** 後再測試，確認任務真的是雲端處理的 | 正常 |
 | 讀 log | 每次結果不如預期，先看 GitHub Actions 的 JSON log，找到真正原因才修 | 見第 4 節 |
 | 對照官方文件 | 查證 Threads Insights API 的欄位、Gemini 的模型清單與 thinkingLevel 參數 | 與程式一致 |
@@ -93,6 +100,13 @@
 | 5 | 修正後**還是**規則式 | 再讀 log | 第二次失敗是**逾時**，不是 503。**AI 第一次的修正沒有涵蓋真正的錯誤類型** | 逾時也改為換下一個模型 |
 | 6 | 修正後**還是**規則式 | 再讀 log | 3 個模型都等了 90 秒；查官方文件發現 Gemini 3.x 預設的思考程度（thinking）是 MEDIUM | 改為 `thinkingLevel: "LOW"`，並在模型不支援時自動移除設定 → **成功** |
 | 7 | push 被 GitHub 拒絕（GH007） | git push | commit 使用了被設為隱私的 Email | 改用 GitHub noreply 信箱 |
+| 8 | 同時重跑 3 個帳號，有的 23 篇、有的只有 6–8 篇 | 對照 GitHub Actions 每次執行的時間與長度 | 本機 Worker 和雲端 Worker 同時搶任務，被雲端（資料中心 IP）搶到的抓得少 | Demo 報告一次跑一個、由本機處理；README 註明 |
+| 9 | 面試官回信說 Demo 密碼錯誤，但我自己登入正常 | 面試官回饋 | 推測是從信件複製時帶入看不見的空白（無法 100% 確認） | 登入表單自動去除前後空白，並用無痕視窗模擬面試官操作 |
+| 10 | 登入模式只拿到 21 篇 | 看 Worker log：第 1 批 21 篇後完全不再增加 | AI 的捲動把滑鼠留在畫面左上角，登入後版面多了左側導覽列，捲到的是導覽列 | 先把滑鼠移到貼文區再捲動，並放寬停止條件 → **62 篇** |
+| 11 | 登入視窗的圖片驗證點不下去 | 實際操作 | 自動化瀏覽器被偵測 | **不破解驗證**，改為從我平常已登入的 Chrome 複製 session（`login --cookie`） |
+| 12 | 目標 50 篇卻抓到 62 篇 | 新增的 Dashboard「實際／目標」欄位 | 捲動一次載入一批，最後一批會超過 | 只分析最新 N 篇，讓多帳號比較的樣本數一致，並在報告註明 |
+| 13 | 關鍵字幾乎全是紅色、一堆 0.01× | **我自己看報告看不懂**，截圖問 AI | 倍數用「平均值」計算，一篇爆文把平均拉得超高；而且紅綠色沒有說明 | 改用中位數、加圖例、樣本少淡色顯示、過濾「還有、需要」等常用詞 |
+| 14 | 目標 50 篇的任務可能拿到 6 小時前的 8 篇快取 | AI 修改快取邏輯時發現 | 快取條件只要求 ≥5 篇 | 快取只有在篇數達標時才沿用 |
 
 > **第 4–6 項的心得**：AI 的每一版修正在單元測試中都通過了，但都沒有解決真實問題。關鍵在於**每次都回去看 log 找證據**，而不是直接請 AI「再試一次」。
 
@@ -107,6 +121,14 @@
 | 5 | 登入後的 `next` 參數只檢查 `/` 開頭 | `//evil.com` 仍可造成 open redirect | 同時排除 `//` 開頭 |
 | 6 | 用 Python `hash()` 產生編號 | 每次執行結果不同 | 改用 `hashlib`，結果可重現 |
 
+### 4-3 AI 說得太肯定的地方
+
+| AI 的說法 | 我怎麼發現 | 實際情況 |
+|---|---|---|
+| 「`test@gmail.com` 是別人真實存在的信箱」 | 我追問「你怎麼知道？」 | AI 承認**無法確認**，只是推測；但「這個信箱不是我的、收不到重設密碼信」這個理由仍成立，所以還是換成自己的信箱 |
+| README 寫真實爬取在「本機與 GitHub Actions」都成功 | 對照 Actions 紀錄 | 真實資料其實是本機跑的，已改正 |
+| 「我這邊無法實際連上 Threads 測試」 | — | AI 主動說明限制：登入模式、媒體類型判斷都要等我在 Mac 上實測才算數，因此每次都由我跑完貼 log 確認 |
+
 ---
 
 ## 5. 我認為 AI 幫助最大的部分
@@ -115,8 +137,9 @@
 2. **大量容易出錯的樣板程式**：RLS policy、Supabase SSR 的 cookie 處理、retry／快取、CSV 跳脫字元、GitHub Actions 設定。
 3. **部署的引導**：我第一次同時使用 Supabase、Vercel、GitHub Actions，AI 能一步一步說明每個設定的用途。
 4. **讀 log 找原因**：給 AI 精確的錯誤訊息，它能很快縮小問題範圍。
+5. **對照範例找差距**：把面試官的範例截圖給 AI，它能拆成「內容」與「設計」兩面列出可學的地方，並直接用我的報告渲染兩套配色預覽，讓我用看的做決定。
 
-**AI 幫不上、需要人判斷的部分**：判斷結論在商業上是否合理（第 4-2 節第 1、3 項）、決定是否遵守合規原則（不登入爬取）、確認問題「真的」被解決（第 4-1 節第 3–6 項）。
+**AI 幫不上、需要人判斷的部分**：判斷結論在商業上是否合理（第 4-2 節第 1、3 項）、決定合規原則的取捨（是否登入、用哪個帳號）、確認問題「真的」被解決（第 4-1 節第 3–6、10 項）、以及「看不看得懂」這種使用者觀點（第 4-1 節第 13 項）。
 
 ---
 
@@ -130,7 +153,7 @@
 | 4. 有 prompt 模板嗎？ | 角色、任務、限制、可改／不可改範圍、測試指令、輸出格式 | 見第 1-3 節 |
 | 5. checkpoint 記什麼？ | 目標、進度、diff、測試結果、卡點、下一步、為什麼這樣改 | 每個修正都是獨立 commit，commit 訊息寫明原因（例如 `Treat Gemini timeouts as recoverable`） |
 | 6. 每隻 AI 不同 branch？ | 重大功能分 branch | 本次為單人搭配單一 AI，在 `main` 上以小 commit 推進；若多人或多個 AI 協作，會讓每個功能各自開 branch |
-| 7. 合版誰判斷？ | 人負責最後合版 | 每次修改都由我在本機執行、檢查結果後才 push |
+| 7. 合版誰判斷？ | 人負責最後合版 | 前期每次修改都由我在本機執行、檢查結果後才 push；面試官回饋後時間較趕，我授權 AI 直接 push 到 `main`，但每次都由我 `git pull` 到 Mac、實際跑一次並看 log 確認，有問題就回報再修 |
 | 8. 改到不該改的檔案？ | 用 git diff 檢查 | commit 前用 `git status` 確認修改的檔案，例如確認 `.env` 沒有被加入 |
 | 9. 避免亂重構？ | 限制修改範圍、看 diff 面積 | 除錯階段的修改以小 patch 交付，只動指定檔案，並附對應的測試 |
 | 10. 失控怎麼 rollback？ | 每個 checkpoint commit | 每個修正都是一個 commit，任何一步出問題都能回到上一版 |

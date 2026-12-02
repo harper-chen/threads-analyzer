@@ -3,20 +3,20 @@
     "username": "demo_brand",
     "source": "mock",
     "post_count": 60,
-    "avg_likes": 479.47,
-    "avg_replies": 46.15,
-    "avg_reposts": 27.62,
-    "avg_engagement_rate": 0.04358,
+    "avg_likes": 495.4,
+    "avg_replies": 47.68,
+    "avg_reposts": 28.45,
+    "avg_engagement_rate": 0.04546,
     "engagement_basis": "views"
   },
   {
     "username": "rival_brand",
     "source": "mock",
     "post_count": 60,
-    "avg_likes": 758.22,
-    "avg_replies": 97.33,
-    "avg_reposts": 46.22,
-    "avg_engagement_rate": 0.04381,
+    "avg_likes": 833.65,
+    "avg_replies": 106.9,
+    "avg_reposts": 51.22,
+    "avg_engagement_rate": 0.04788,
     "engagement_basis": "views"
   }
 ]

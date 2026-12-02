@@ -1,9 +1,9 @@
 # Threads Analyzer：Threads 帳號貼文爬取與數據分析
 
-輸入一個 Threads 帳號名稱或網址 → 蒐集近期 ≥30 篇貼文 → 清理 → 互動分析、三群組 NLP、內容策略觀察與 LLM 建議 → 在登入後的 Dashboard 查看報告、比較多個帳號、匯出 CSV／JSON。
+輸入一個 Threads 帳號名稱或網址 → 蒐集近期貼文（預設 55 篇，可設 30–200）→ 清理 → 互動分析、內容主題與媒體類型、三群組 NLP、內容策略觀察與 LLM 建議 → 在登入後的 Dashboard 查看報告、比較多個帳號、匯出 CSV／JSON。
 
 - **線上版**：https://threads-analyzer-seven.vercel.app（可自行註冊；建立任務後立即啟動雲端 Worker，通常 1–4 分鐘內完成）
-- **Demo 帳號**：已預先完成 3 個真實 Threads 帳號的分析報告，帳號密碼附在繳交信件中（不放在公開 repo）。Demo 報告由本機 Worker 抓取；雲端 Worker 從資料中心 IP 抓取時，Threads 對未登入訪客開放的貼文較少，新任務通常只取得 4–8 篇並顯示資料不足提醒（見[已知限制](#已知限制)）。若要保留既有報告，建議以「新增分析」測試，而非對既有報告按「重跑」。
+- **Demo 帳號**：已預先完成真實 Threads 帳號的分析報告，帳號密碼附在繳交信件中（不放在公開 repo）。Demo 報告由本機 Worker 以「已登入 session」抓取（實測可取得 50 篇以上）；若由雲端 Worker 在未登入狀態下處理，Threads 只開放少量貼文（實測 4–8 篇），報告會顯示資料不足提醒（見[已知限制](#已知限制)）。若要保留既有報告，建議以「新增分析」測試，而非對既有報告按「重跑」。
 - 開發前規格：[`docs/PRD.md`](docs/PRD.md)（含開發中需求變更紀錄）
 - AI 協作紀錄：[`AI_LOG.md`](AI_LOG.md)
 - 範例報告（mock 資料）：[`reports/demo_brand/report.html`](reports/demo_brand/report.html)、[`report.md`](reports/demo_brand/report.md)
@@ -14,10 +14,10 @@
 ┌───────────── Vercel ─────────────┐      ┌──────── Supabase ────────┐      ┌─ Worker（GitHub Actions）─┐
 │ Next.js 15 (App Router)          │      │ Auth（Email/密碼、Magic Link）│      │ Python 3.11+                │
 │ - /login  登入／註冊              │◀────▶│ profiles                   │◀────▶│ 輪詢 queued 任務            │
-│ - /dashboard 建立/重跑/刪除任務    │ anon │ analysis_jobs  (RLS)       │ service│ cache → Playwright → API   │
+│ - /dashboard 建立/重跑/刪除任務    │ anon │ analysis_jobs  (RLS)       │ service│ cache → API → Playwright   │
 │ - /jobs/[id] 報告 + 圖表          │  key │ posts          (RLS)       │  role │   → mock fallback          │
-│ - /compare 多帳號比較             │      │ analysis_results (RLS)     │  key  │ 清理 → 分析 → NLP → LLM     │
-│ - /api/jobs/[id]/export CSV/JSON │      │ scrape_cache (僅 worker)    │      │ 寫回 posts / results        │
+│ - /compare 多帳號比較             │      │ analysis_results (RLS)     │  key  │ 清理 → 分析 → 主題 → LLM    │
+│ - /api/*/export  CSV/JSON        │      │ scrape_cache (僅 worker)    │      │ 寫回 posts / results        │
 └──────────────────────────────────┘      └────────────────────────────┘      └────────────────────────────┘
 ```
 
@@ -31,12 +31,12 @@ threads-analyzer/
 ├── src/                           # Next.js 前端（部署到 Vercel）
 │   ├── app/                       # login、dashboard、jobs/[id]、compare、api/export
 │   ├── components/charts.tsx      # 無依賴 SVG 圖表
-│   ├── lib/                       # Supabase client、型別、格式化、CSV、username 正規化（含測試）
+│   ├── lib/                       # Supabase client、型別、格式化、CSV、多帳號比較邏輯 compare.ts、Worker 觸發（含測試）
 │   └── middleware.ts              # 未登入導向 /login
 ├── worker/threads_analyzer/       # Python：爬取、清理、分析、NLP、LLM、報告
 │   ├── sources/                   # playwright_scraper.py、threads_api.py、mock.py
 │   ├── fetch.py  cache.py         # 來源 fallback、retry、快取
-│   ├── cleaning.py analysis.py nlp.py insights.py report.py
+│   ├── cleaning.py analysis.py nlp.py topics.py insights.py report.py
 │   └── worker.py                  # Supabase 佇列 worker
 ├── worker/tests/                  # pytest 單元測試 + fixtures 測試資料
 ├── supabase/migrations/           # schema + RLS
@@ -66,15 +66,16 @@ make install                  # pip install、playwright install chromium、npm 
 | 目的 | 指令 |
 |---|---|
 | **離線示範（不需 Supabase）** | `make demo` → 開啟 `reports/demo_brand/report.html` |
-| 分析真實公開帳號（本機） | `cd worker && python -m threads_analyzer analyze https://www.threads.com/@帳號 --source playwright` |
+| 分析真實公開帳號（本機） | `cd worker && python -m threads_analyzer analyze https://www.threads.com/@帳號 --source playwright --target 55` |
+| 儲存 Threads 登入 session（選用） | `cd worker && python -m threads_analyzer login`（或 `login --cookie`，見下方說明） |
 | 多帳號比較（本機） | `cd worker && python -m threads_analyzer compare demo_brand rival_brand --source mock` |
 | 一鍵啟動 Web + Worker | `docker compose up --build`（http://localhost:3000） |
 | 只跑 Worker | `make worker` |
 | 只跑前端 | `npm run dev` |
-| 測試 | `make test`（pytest 56 項 + Node 3 項） |
+| 測試 | `make test`（pytest 73 項 + Node 12 項） |
 | 手動觸發雲端 Worker | GitHub repo → Actions → Threads worker → Run workflow |
 
-CLI 參數：`--source auto|playwright|api|mock`、`--target 30`、`--force`（略過快取）、`--no-llm`。
+CLI 參數：`--source auto|playwright|api|mock`、`--target`（CLI 預設 30；網站預設 55）、`--force`（略過快取，等同網站的「略過快取」選項）、`--no-llm`。
 
 ## 部署到 Vercel
 
@@ -88,11 +89,12 @@ CLI 參數：`--source auto|playwright|api|mock`、`--target 30`、`--force`（�
 | `GITHUB_DISPATCH_TOKEN` | Vercel（只在伺服器端使用） | Fine-grained token，只授權本 repo 的「Actions: Read and write」；用來在建立任務時立即觸發 Worker。未設定時退回排程 |
 | `SUPABASE_SERVICE_ROLE_KEY` | **只放 Worker** | 可繞過 RLS，絕不可放前端或 Vercel |
 | `THREADS_ACCESS_TOKEN` | Worker（選填） | 官方 API 權杖，只能讀權杖擁有者的貼文 |
-| `GEMINI_API_KEY` | Worker／GitHub Secrets（選填） | LLM 建議（目前線上版使用）；自動挑選最新的 flash 模型，忙碌或逾時會重試並換模型 |
+| `THREADS_STORAGE_STATE` / `THREADS_STORAGE_STATE_B64` | Worker／GitHub Secrets（選填） | 已登入的 Threads session（由 `login` 指令產生）；本機預設讀 `data/threads_state.json`，雲端用 base64 版本。等同登入憑證，**不可提交到 repo** |
+| `GEMINI_API_KEY` | Worker／GitHub Secrets（選填） | LLM 內容主題分類與策略建議（目前線上版使用）；自動挑選最新的 flash 模型，忙碌或逾時會重試並換模型 |
 | `ANTHROPIC_API_KEY` / `OPENAI_API_KEY` / `LLM_MODEL` | Worker（選填） | 其他 LLM 供應商；全部未設定時自動改用規則式建議 |
 | `TIMEZONE`、`CACHE_TTL_HOURS`、`SCRAPE_*`、`RETRY_*`、`ALLOW_MOCK_FALLBACK` | Worker | 資料抓取設定，預設值見 `.env.example` |
 
-3. **Worker（GitHub Actions，目前使用）**：repo → Settings → Secrets and variables → Actions，新增 `SUPABASE_URL`、`SUPABASE_SERVICE_ROLE_KEY`、`GEMINI_API_KEY`。建議將 repo 設為 Public（Actions 分鐘數不限）；Private repo 請把排程改成每 30 分鐘，以免超過免費額度。
+3. **Worker（GitHub Actions，目前使用）**：repo → Settings → Secrets and variables → Actions，新增 `SUPABASE_URL`、`SUPABASE_SERVICE_ROLE_KEY`、`GEMINI_API_KEY`（選用：`THREADS_STORAGE_STATE_B64`）。建議將 repo 設為 Public（Actions 分鐘數不限）；Private repo 請把排程改成每 30 分鐘，以免超過免費額度。
 4. **Worker（Docker，替代方案）**：部署在任何能跑 Docker 的地方（Railway、Fly.io、Render、自己的 VM）：`docker build -f Dockerfile.worker -t threads-worker . && docker run --env-file .env threads-worker`。
 
 ## 資料來源與合法性
@@ -106,15 +108,18 @@ CLI 參數：`--source auto|playwright|api|mock`、`--target 30`、`--force`（�
 
 **預設 fallback 順序（`--source auto`）**：快取 → 官方 API（有權杖時）→ Playwright → mock。每個來源失敗會 retry 3 次（2s／4s／8s 指數退避）並寫 log；若確認「帳號不存在」則直接失敗、**不會**改用 mock，避免產生誤導報告。
 
-**實測結果**：以 Playwright 未登入爬取 3 個公開帳號，皆成功取得真實資料（由本機 Worker 執行；雲端 GitHub Actions Worker 已用 mock 任務驗證流程）：
+**實測結果**（真實公開帳號）：
 
-| 帳號 | 取得篇數 | 執行環境 |
-|---|---|---|
-| @kangyongcai | 15 篇 | 本機 |
-| @sunshingreenonion | 9 篇 | 本機 |
-| @eslite_global | 28 篇 | 本機 |
+| 帳號 | 模式 | 取得篇數 | 執行環境 |
+|---|---|---|---|
+| @kangyongcai | 未登入 | 15 篇 | 本機 |
+| @sunshingreenonion | 未登入 | 9 篇 | 本機 |
+| @eslite_global | 未登入 | 28 篇 | 本機 |
+| 多個帳號 | 未登入 | 4–8 篇 | 雲端（GitHub Actions，美國資料中心 IP） |
+| @national_palace_museum | 已登入 | 21 篇（捲動 bug，已修正） | 本機 |
+| 蚵仔煎洋芋片品牌帳號 | 已登入 | 62 篇（目標 50） | 本機 |
 
-三者都少於 30 篇，原因是 Threads 對未登入訪客顯示登入牆；為遵守「不登入、不繞過防護」的原則，系統不嘗試突破，而是在報告上標示「信心較低」。`reports/` 內的範例報告使用 mock 資料，用來展示 60 篇資料下的完整分析流程（含三群組分析）。面試官回饋希望能登入後取得 50 篇，因此 v1.4 加入選用的「已登入 session」模式（見下方〈使用已登入的 Threads session〉）。若 Threads 改版導致欄位不同，需更新 `playwright_scraper.py` 的 `_is_post_node`／`parse_post_node`。
+未登入時 Threads 會顯示登入牆，所以都少於 30 篇；系統不嘗試破解，而是在報告上標示「信心較低」。面試官回饋希望能登入後取得 50 篇，因此 v1.4 加入選用的「已登入 session」模式（見下方說明）。第一次實測停在 21 篇，原因是登入後版面多了左側導覽列，滑鼠在左上角捲動時捲到的是導覽列而不是貼文；改為先把滑鼠移到貼文區再捲動後，即可取得 60 篇以上。`reports/` 內的範例報告使用 mock 資料，用來展示 60 篇資料下的完整分析流程。若 Threads 改版導致欄位不同，需更新 `playwright_scraper.py` 的 `_is_post_node`／`parse_post_node`。
 
 ### 使用已登入的 Threads session（選用）
 
@@ -124,7 +129,7 @@ CLI 參數：`--source auto|playwright|api|mock`、`--target 30`、`--force`（�
 2. 在本機執行 `cd worker && python -m threads_analyzer login`（若登入時的圖片驗證點不動，改用 `login --cookie`：在你平常已登入 Threads 的 Chrome 開啟開發人員工具 → Application → Cookies，複製 `sessionid` 貼上即可）。會開啟一個瀏覽器視窗，**由你自己輸入帳密登入**（程式不經手密碼），看到首頁動態後回到終端機按 Enter。session 會存到 `data/threads_state.json`（已列入 `.gitignore`，等同登入憑證，**不可上傳**）。
 3. **本機 Worker** 下次啟動時會自動使用這個 session。
 4. **雲端 Worker**（選用）：執行 `base64 -i data/threads_state.json | pbcopy`，把結果存成 GitHub Secret `THREADS_STORAGE_STATE_B64`。注意：從美國資料中心 IP 使用台灣登入的 session，可能被 Meta 要求重新驗證；若報告出現「session 可能已過期」，請重新執行步驟 2。
-5. 建立任務時把「目標篇數」設為 50。快取只有在篇數已達目標時才會被沿用，不會拿舊的 8 篇結果充數。
+5. 建立任務（網站預設目標 55 篇）。快取只有在篇數已達目標時才會被沿用，不會拿舊的 8 篇結果充數。
 
 ## 分析指標定義
 
@@ -152,6 +157,7 @@ CLI 參數：`--source auto|playwright|api|mock`、`--target 30`、`--force`（�
 
 - **公開頁沒有曝光數**：用 Playwright 取得的資料，互動率分母只能用粉絲數或帳號中位數，跨帳號比較時頁面會提醒「基準不同不可直接比較」。
 - **未登入只看得到部分貼文（已實測）**：Threads 對訪客顯示登入牆，本機實測取得 9–28 篇；在 GitHub Actions（美國資料中心 IP）上更少，實測只有 4–8 篇。系統會警示「分析信心較低」，少於 9 篇時略過三群組分析，少於 5 篇時標示「資料嚴重不足，僅供參考」，但仍完成分析，不會讓任務失敗。穩定取得 30 篇以上需使用官方 API（限帳號本人授權），或使用選用的已登入 session 模式（見〈資料來源與合法性〉）。
+- **登入 session 會過期**：Threads 的登入狀態可能在數週後失效，或因異地登入被要求重新驗證；報告出現「session 可能已過期」時，重新執行 `login` 即可。使用登入模式仍受 Meta 服務條款限制，請使用專用測試帳號。
 - **爬蟲依賴頁面內部 JSON 結構**：Threads 改版可能讓解析失效，此時會 fallback 並在任務顯示原因。
 - **關鍵字斷詞**：未安裝 jieba 時使用雙字詞，會出現「管說」之類的切分碎片；`requirements.txt` 已包含 jieba。
 - **相關不等於因果**：所有發現都是相關性，報告中「觀察」與「推測」分開標示，並附驗證方法（A/B 測試設計）。

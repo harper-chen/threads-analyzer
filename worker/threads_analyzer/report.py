@@ -15,7 +15,7 @@ CSV_FIELDS = ["post_id", "url", "published_at", "local_time", "weekday_zh", "hou
               "hashtag_count", "mention_count", "url_count", "emoji_count", "has_question", "post_type",
               "engagement_group", "is_outlier", "missing_fields"]
 
-INK, MUTED, ACCENT, GRID = "#1f2937", "#6b7280", "#2563eb", "#e5e7eb"
+INK, MUTED, ACCENT, GRID = "#0f1a17", "#6b7772", "#1f5c4a", "#e3e7e4"
 
 
 # ---------------------------------------------------------------------------
@@ -125,6 +125,14 @@ def render_markdown(result: PipelineResult, chart_files: dict[str, str]) -> str:
         link = f"[{text}]({p['url']})" if p["url"] else text
         lines.append(f"| {i} | {p['local_time']} | {link} | {p['likes']} | {p['replies']} | {p['reposts']} | {fmt(p['engagement_rate'])} |")
 
+    lines += ["", "## 內容主題與媒體類型", ""]
+    for title, items in _mix_sections(s):
+        lines += [f"**{title}**", "", "| 類別 | 篇數 | 每篇互動中位數 |", "|---|---|---|"]
+        lines += [f"| {label} | {count} | {med} |" for label, count, med in items]
+        lines.append("")
+    if (s.get("topics") or {}).get("summary"):
+        lines.append(f"> {s['topics']['summary']}")
+
     lines += ["", "## 圖表", ""]
     for key, path in chart_files.items():
         lines.append(f"![{key}]({path})")
@@ -196,6 +204,11 @@ def render_html(result: PipelineResult, charts: dict[str, str], markdown: str) -
                          f"<p class=muted>TF-IDF 關鍵詞：{esc(kws)}</p><ul>{reps}</ul></div>")
     else:
         grp_html = f"<p>{esc(s['groups']['reason'])}</p>"
+    mix_html = "".join(
+        f"<div class=card><h3>{esc(title)}</h3><table><tr><th>類別</th><th>篇數</th><th>每篇互動中位數</th></tr>"
+        + "".join(f"<tr><td>{esc(str(lb))}</td><td>{c}</td><td>{esc(str(m))}</td></tr>" for lb, c, m in items)
+        + "</table>" + (f"<p class=muted>{esc(s['topics']['summary'])}</p>" if title.startswith("內容主題") else "") + "</div>"
+        for title, items in _mix_sections(s))
     banner = ('<div class=warn>⚠️ 本報告使用 <b>mock 測試資料</b>，數值為模擬，僅供展示分析流程。</div>' if s["meta"]["is_mock"] else "")
     warn_html = "".join(f"<li>{esc(w)}</li>" for w in result.warnings if not (s["meta"]["is_mock"] and w.startswith("使用 mock")))
     return f"""<!DOCTYPE html>
@@ -219,6 +232,7 @@ th{{background:#f3f4f6}} a{{color:{ACCENT}}} li{{margin-bottom:10px}}
 {banner}<ul class=muted>{warn_html}</ul>
 <h2>總覽指標</h2><div class=kpis>{''.join(f'<div class=kpi><span class=muted>{esc(str(k))}</span><b>{esc(str(v))}</b></div>' for k, v in kpis)}</div>
 <h2>Top 5 互動率貼文</h2><table><tr><th>#</th><th>時間</th><th>內容</th><th>like</th><th>reply</th><th>repost</th><th>互動率</th></tr>{rows_html}</table>
+<h2>內容主題與媒體類型</h2><div class=grid2>{mix_html}</div>
 <h2>圖表</h2><div class=grid2>{''.join(f'<div class=card>{svg}</div>' for svg in charts.values())}</div>
 <h2>內容策略觀察</h2><ol>{obs_html}</ol>
 <h2>三群組 NLP 分析</h2><p class=muted>{esc(s['groups'].get('method', ''))}</p><div class=grid2>{grp_html}</div>
@@ -262,3 +276,15 @@ def write_reports(result: PipelineResult, out_dir: Path) -> dict[str, Path]:
         "posts": result.rows,
     }, ensure_ascii=False, indent=2, default=str), encoding="utf-8")
     return paths
+
+
+def _mix_sections(s: dict[str, Any]) -> list[tuple[str, list[tuple[str, int, Any]]]]:
+    out = []
+    topics = (s.get("topics") or {}).get("topics") or []
+    if topics:
+        src = "LLM 分類" if s["topics"].get("source") == "llm" else "關鍵字規則分類"
+        out.append((f"內容主題（{src}）", [(t["label"], t["count"], t["median_interactions"]) for t in topics]))
+    media = s.get("media_types") or []
+    if media:
+        out.append(("媒體類型", [(m["label"], m["count"], m.get("median_interactions")) for m in media]))
+    return out
