@@ -8,6 +8,8 @@ from typing import Any
 from .cleaning import WEEKDAYS_ZH
 from .nlp import boilerplate_terms, percentile_ranks, tokenize
 
+KEYWORD_RELIABLE_N = 5  # fewer posts than this => shown faded as "樣本少"
+
 WEIGHTS = {"likes": 1, "replies": 2, "reposts": 3, "quotes": 3}
 ER_DEFINITIONS = {
     "views": "加權互動率 = (like + 2×reply + 3×repost + 3×quote) ÷ 曝光數",
@@ -148,8 +150,13 @@ def analyze(rows: list[dict[str, Any]], follower_count: int | None = None) -> di
     for r in rows:
         for h in set(r["hashtags"]):
             hashtag_rows[h].append(r)
+    # medians for the same reason as keyword lift below (one viral post skews means)
+    overall_med = median(r["engagement_rate"] for r in rows) if rows else 0
+    overall_med = overall_med or (mean(r["engagement_rate"] for r in rows) if rows else 0) or 1e-9
     hashtags = sorted(
-        ({"tag": "#" + h, "count": len(rs), "avg_engagement_rate": round(mean(x["engagement_rate"] for x in rs), 5)}
+        ({"tag": "#" + h, "count": len(rs), "avg_engagement_rate": round(mean(x["engagement_rate"] for x in rs), 5),
+          "lift": round(median(x["engagement_rate"] for x in rs) / overall_med, 2),
+          "reliable": len(rs) >= KEYWORD_RELIABLE_N}
          for h, rs in hashtag_rows.items()),
         key=lambda d: d["count"], reverse=True)[:10]
 
@@ -158,10 +165,14 @@ def analyze(rows: list[dict[str, Any]], follower_count: int | None = None) -> di
     for r in rows:
         for t in set(tokenize(r["text"])) - skip:
             kw_rows[t].append(r)
-    overall_er = overview["avg_engagement_rate"] or 1e-9
+    # Lift = median engagement of posts using the keyword ÷ median of all posts.
+    # Medians, not means: one viral post would otherwise inflate the account
+    # average and make every other keyword look like 0.01×.
     keywords = sorted(
         ({"keyword": t, "count": len(rs), "avg_engagement_rate": round(mean(x["engagement_rate"] for x in rs), 5),
-          "lift": round(mean(x["engagement_rate"] for x in rs) / overall_er, 2)}
+          "median_engagement_rate": round(median(x["engagement_rate"] for x in rs), 5),
+          "lift": round(median(x["engagement_rate"] for x in rs) / overall_med, 2),
+          "reliable": len(rs) >= KEYWORD_RELIABLE_N}
          for t, rs in kw_rows.items() if len(rs) >= 3),
         key=lambda d: d["count"], reverse=True)[:15]
 

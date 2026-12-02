@@ -232,28 +232,58 @@ export default async function JobReport({ params }: { params: Promise<{ id: stri
       <section id="keywords" className="section">
         <div className="section-head">
           <h2>常見關鍵字與 hashtag</h2>
-          <p className="muted">綠色＝互動率高於平均，紅色＝低於平均</p>
+          <p className="muted">看哪些主題的貼文表現比帳號平常好</p>
         </div>
         <div className="grid2">
           <div className="card">
-            <h3>關鍵字（出現篇數 · 互動率倍數）</h3>
+            <h3>關鍵字</h3>
+            <p className="muted small" style={{ margin: "0 0 10px" }}>
+              格式：<b>關鍵字</b> 出現篇數 · 互動倍數。倍數＝含此關鍵字貼文的互動中位數 ÷ 帳號所有貼文的互動中位數（用中位數，不受單篇爆文影響）。
+            </p>
+            <div className="legend">
+              <span><span className="dot" style={{ background: "var(--good)" }} />≥ 1.1×　表現比平常好</span>
+              <span><span className="dot" style={{ background: "var(--bad)" }} />≤ 0.9×　表現比平常差</span>
+              <span><span className="dot" style={{ background: "#cbd5e1" }} />差不多</span>
+              <span><span className="dot" style={{ background: "#cbd5e1", opacity: 0.5 }} />淡色＝少於 5 篇，僅供參考</span>
+            </div>
             <div className="chips">
-              {s.keywords.slice(0, 15).map((k) => (
-                <span key={k.keyword} className={`chip ${k.lift >= 1.1 ? "up" : k.lift <= 0.9 ? "down" : ""}`}>
-                  <b>{k.keyword}</b> {k.count} 篇 · {k.lift}×
-                </span>
-              ))}
+              {s.keywords.slice(0, 15).map((k) => {
+                const tone = k.lift >= 1.1 ? "up" : k.lift <= 0.9 ? "down" : "";
+                const reliable = k.reliable ?? k.count >= 5;
+                const meaning = k.lift >= 1.1 ? `比帳號平常好 ${Math.round((k.lift - 1) * 100)}%` : k.lift <= 0.9 ? `比帳號平常差 ${Math.round((1 - k.lift) * 100)}%` : "跟帳號平常差不多";
+                return (
+                  <span
+                    key={k.keyword}
+                    className={`chip ${tone} ${reliable ? "" : "faint"}`}
+                    title={`「${k.keyword}」出現在 ${k.count} 篇貼文，互動${meaning}${reliable ? "" : "（篇數少，僅供參考）"}`}
+                  >
+                    <b>{k.keyword}</b> {k.count} 篇 · {k.lift}×
+                  </span>
+                );
+              })}
             </div>
           </div>
           <div className="card">
-            <h3>Hashtag（出現篇數 · 平均互動率）</h3>
+            <h3>Hashtag</h3>
+            <p className="muted small" style={{ margin: "0 0 10px" }}>
+              格式：<b>#hashtag</b> 出現篇數 · 互動倍數，計算方式與顏色規則同左。
+            </p>
             {s.hashtags.length ? (
               <div className="chips">
-                {s.hashtags.map((h) => (
-                  <span key={h.tag} className={`chip ${h.avg_engagement_rate >= ov.avg_engagement_rate * 1.1 ? "up" : h.avg_engagement_rate <= ov.avg_engagement_rate * 0.9 ? "down" : ""}`}>
-                    <b>{h.tag}</b> {h.count} 篇 · {rate(h.avg_engagement_rate)}
-                  </span>
-                ))}
+                {s.hashtags.map((h) => {
+                  // older reports have no lift; fall back to the ratio of averages
+                  const lift = h.lift ?? Math.round((h.avg_engagement_rate / (ov.avg_engagement_rate || 1e-9)) * 100) / 100;
+                  const reliable = h.reliable ?? h.count >= 5;
+                  return (
+                    <span
+                      key={h.tag}
+                      className={`chip ${lift >= 1.1 ? "up" : lift <= 0.9 ? "down" : ""} ${reliable ? "" : "faint"}`}
+                      title={`${h.tag} 出現在 ${h.count} 篇貼文，平均互動率 ${rate(h.avg_engagement_rate)}${reliable ? "" : "（篇數少，僅供參考）"}`}
+                    >
+                      <b>{h.tag}</b> {h.count} 篇 · {lift}×
+                    </span>
+                  );
+                })}
               </div>
             ) : (
               <p className="muted">這個帳號沒有使用 hashtag</p>

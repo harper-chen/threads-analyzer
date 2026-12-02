@@ -94,3 +94,22 @@ def test_tokenize_strips_urls_tags_mentions():
     toks = tokenize("AI 工具 https://x.com @bob #標籤 主管說")
     assert "ai" in toks
     assert not any("x.com" in t or "bob" in t or "標籤" in t for t in toks)
+
+
+def test_keyword_lift_uses_medians_so_one_viral_post_does_not_skew_it(settings):
+    from threads_analyzer.models import FetchResult
+    from threads_analyzer.pipeline import run_pipeline
+    from tests.conftest import make_post
+
+    # keywords must stay under the 30% "boilerplate" cut-off, so pad with unrelated posts
+    posts = [make_post(i, likes=50, text=f"週末去台南吃小吃 第{i}篇") for i in range(4)]
+    posts += [make_post(10 + i, likes=50, text=f"新品上市現折 第{i}篇") for i in range(4)]
+    filler = ["早安咖啡", "颱風停班", "健身紀錄", "讀書心得", "電影推薦", "旅行日記", "貓咪日常", "職場觀察"]
+    posts += [make_post(20 + i, likes=50, text=t) for i, t in enumerate(filler)]
+    posts.append(make_post(99, likes=50_000, text="爆紅的一篇 現折優惠"))
+    src = lambda u, t, s: FetchResult(u, "playwright", posts, follower_count=10_000)  # noqa: E731
+    res = run_pipeline("brand", settings, preference="playwright", target=30, sources={"playwright": src}, use_llm=False)
+    kws = {k["keyword"]: k for k in res.summary["keywords"]}
+    assert 0.8 <= kws["台南"]["lift"] <= 1.2  # ordinary posts ≈ 1×, not 0.01×
+    assert kws["台南"]["reliable"] is False  # only 4 posts -> shown faded
+    assert "還有" not in kws and "需要" not in kws

@@ -246,3 +246,4 @@ button:disabled { opacity: 0.45; cursor: not-allowed; box-shadow: none; }
   .hour-grid { grid-template-columns: 80px repeat(24, minmax(0, 1fr)); }
 }
 .compare-table th { text-transform: none; letter-spacing: 0; }
+.chip.faint { opacity: 0.55; border-style: dashed; }

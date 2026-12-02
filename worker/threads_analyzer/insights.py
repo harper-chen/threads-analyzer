@@ -110,7 +110,7 @@ def build_observations(summary: dict[str, Any], rows: list[dict[str, Any]]) -> l
         lo = min(kws, key=lambda k: k["lift"])
         obs.append({
             "id": "keywords", "strong": hi["lift"] >= 1 + MIN_EFFECT, "title": f"提到「{hi['keyword']}」的貼文互動較高",
-            "evidence": f"「{hi['keyword']}」出現在 {hi['count']} 篇，互動率為平均的 {hi['lift']} 倍；「{lo['keyword']}」{lo['count']} 篇只有 {lo['lift']} 倍。",
+            "evidence": f"「{hi['keyword']}」出現在 {hi['count']} 篇，互動（中位數）為帳號整體中位數的 {hi['lift']} 倍；「{lo['keyword']}」{lo['count']} 篇只有 {lo['lift']} 倍。",
             "kind": "observation",
             "hypothesis": "此主題可能更貼近受眾需求（推測，關鍵詞為雙字切分，需人工確認語意）。",
             "verify": "下個月把該主題比例提高到 30%，觀察整體互動率是否上升。",
