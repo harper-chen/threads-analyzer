@@ -35,7 +35,12 @@ function LoginForm() {
   async function signIn(e: React.FormEvent) {
     e.preventDefault();
     setBusy(true);
-    const { error } = await supabase.auth.signInWithPassword({ email, password });
+    // Credentials are often copy-pasted from an email, which can add stray spaces.
+    const cleanEmail = email.trim();
+    let { error } = await supabase.auth.signInWithPassword({ email: cleanEmail, password });
+    if (error?.message === "Invalid login credentials" && password !== password.trim()) {
+      ({ error } = await supabase.auth.signInWithPassword({ email: cleanEmail, password: password.trim() }));
+    }
     setBusy(false);
     if (error) return show(friendly(error.message), true);
     router.replace(next);

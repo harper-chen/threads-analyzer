@@ -53,7 +53,9 @@ def fetch_posts(
     cache = cache or FileCache(settings.cache_dir, settings.cache_ttl_hours)
     if not force_refresh and preference != "mock":
         hit = cache.get(username)
-        if hit and len(hit.posts) >= min(target, 5):
+        # A cached result only counts if it already satisfies this job's target;
+        # otherwise a larger target (e.g. 50) would be served an old 8-post scrape.
+        if hit and (len(hit.posts) >= target or hit.is_mock):
             log.info("cache hit", extra={"ctx": {"username": username, "source": hit.source}})
             hit.warnings.append(f"使用 {settings.cache_ttl_hours:g} 小時內的快取資料（原始來源：{hit.source}）。")
             hit.source = "cache" if not hit.is_mock else "mock"

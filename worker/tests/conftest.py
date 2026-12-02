@@ -18,6 +18,8 @@ def settings(tmp_path, monkeypatch):
     s.reports_dir = tmp_path / "reports"
     s.retry_base_delay = 0
     s.threads_access_token = None
+    s.threads_storage_state = None
+    s.threads_storage_state_b64 = None
     s.anthropic_api_key = None
     s.openai_api_key = None
     return s

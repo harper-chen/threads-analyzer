@@ -13,3 +13,6 @@ __pycache__/
 
 data/cache/*
 !data/cache/.gitkeep
+
+# logged-in Threads session (credential-equivalent; never commit)
+data/threads_state.json

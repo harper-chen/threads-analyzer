@@ -1,7 +1,9 @@
 """Public-profile scraper built on Playwright.
 
 Design choices (see README "資料來源與合法性"):
-* No login, no cookies, no CAPTCHA / rate-limit circumvention.
+* Logged-out by default. Optionally reuses a Threads session that the account
+  owner created by logging in *by hand* (`python -m threads_analyzer login`);
+  the code never types credentials. No CAPTCHA / rate-limit circumvention.
 * We read the JSON the page itself loads (embedded <script type="application/json">
   blocks + GraphQL XHR responses) instead of brittle CSS selectors.
 * Pagination = scrolling in batches with a polite delay; stop when the target is
@@ -10,18 +12,23 @@ Design choices (see README "資料來源與合法性"):
 """
 from __future__ import annotations
 
+import base64
+import binascii
 import json
 import logging
 import re
 import time
 from typing import Any, Iterator
 
-from ..config import Settings
+from ..config import ROOT, Settings
 from ..models import AccountNotFound, FetchResult, RawPost, SourceError
 
 log = logging.getLogger("scraper.playwright")
 
 PROFILE_URL = "https://www.threads.com/@{username}"
+LOGIN_URL = "https://www.threads.com/login"
+DEFAULT_STATE_PATH = ROOT / "data" / "threads_state.json"
+_SESSION_DOMAINS = ("threads.com", "threads.net", "instagram.com")
 _NOT_FOUND_MARKERS = ("Sorry, this page isn't available", "很抱歉，此頁面無法使用", "This page isn't available")
 _LOGIN_WALL_MARKERS = ("Log in to see more", "登入以查看更多")
 
@@ -87,6 +94,38 @@ def parse_follower_count(text: str) -> int | None:
     return int(num * mult)
 
 
+def slim_storage_state(state: dict) -> dict:
+    """Keep only Threads/Instagram cookies so the secret stays small."""
+    cookies = [c for c in state.get("cookies", []) if any(d in c.get("domain", "") for d in _SESSION_DOMAINS)]
+    return {"cookies": cookies, "origins": []}
+
+
+def load_storage_state(settings: Settings) -> dict | None:
+    """Return a Playwright storage state for a logged-in session, or None.
+
+    Order: THREADS_STORAGE_STATE_B64 (GitHub Secret) > THREADS_STORAGE_STATE (path)
+    > data/threads_state.json written by the `login` command.
+    """
+    if settings.threads_storage_state_b64:
+        try:
+            state = json.loads(base64.b64decode(settings.threads_storage_state_b64))
+        except (binascii.Error, ValueError) as exc:
+            raise SourceError("THREADS_STORAGE_STATE_B64 is not valid base64 JSON") from exc
+        return slim_storage_state(state)
+    path = settings.threads_storage_state or (str(DEFAULT_STATE_PATH) if DEFAULT_STATE_PATH.exists() else None)
+    if not path:
+        return None
+    try:
+        with open(path, encoding="utf-8") as fh:
+            return slim_storage_state(json.load(fh))
+    except (OSError, ValueError) as exc:
+        raise SourceError(f"cannot read Threads session file {path}") from exc
+
+
+def has_session_cookie(state: dict | None) -> bool:
+    return bool(state) and any(c.get("name") == "sessionid" for c in state.get("cookies", []))
+
+
 # ---------------------------------------------------------------------------
 # Browser driver
 # ---------------------------------------------------------------------------
@@ -102,11 +141,14 @@ def scrape_profile(username: str, target: int, settings: Settings) -> FetchResul
     warnings: list[str] = []
     url = PROFILE_URL.format(username=username)
     t0 = time.time()
+    state = load_storage_state(settings)
+    logged_in = has_session_cookie(state)
 
     with sync_playwright() as pw:
         browser = pw.chromium.launch(headless=settings.scrape_headless)
         try:
-            context = browser.new_context(locale="zh-TW", viewport={"width": 1280, "height": 2000})
+            context = browser.new_context(locale="zh-TW", viewport={"width": 1280, "height": 2000},
+                                          **({"storage_state": state} if state else {}))
             page = context.new_page()
             page.set_default_timeout(settings.scrape_timeout_ms)
 
@@ -153,14 +195,40 @@ def scrape_profile(username: str, target: int, settings: Settings) -> FetchResul
                 stale_rounds = stale_rounds + 1 if len(posts) == before else 0
                 if stale_rounds >= 3:
                     if any(m in page.content() for m in _LOGIN_WALL_MARKERS):
-                        warnings.append("Threads 對未登入訪客顯示登入牆，公開頁可讀取的貼文數有限。")
+                        warnings.append(
+                            "Threads 登入 session 可能已過期，頁面仍顯示登入牆；請重新執行 login 指令。" if logged_in
+                            else "Threads 對未登入訪客顯示登入牆，公開頁可讀取的貼文數有限。")
                     break
         finally:
             browser.close()
 
-    log.info("scrape finished", extra={"ctx": {"username": username, "posts": len(posts), "seconds": round(time.time() - t0, 1)}})
+    log.info("scrape finished", extra={"ctx": {"username": username, "posts": len(posts), "logged_in": logged_in,
+                                               "seconds": round(time.time() - t0, 1)}})
     if not posts:
         raise SourceError("no posts found on the public profile (login wall, private account or layout change)")
+    if logged_in:
+        warnings.append("以已登入的 Threads session 讀取（僅讀取該帳號本來就看得到的公開貼文）。")
     warnings.append("公開頁面無法取得曝光數（views），互動率改以粉絲數或帳號中位數為分母。")
     return FetchResult(username=username, source="playwright", posts=list(posts.values()),
                        follower_count=followers, warnings=warnings)
+
+
+def interactive_login(state_path=DEFAULT_STATE_PATH) -> dict:
+    """Open a visible browser, let the user log in by hand, then save the session."""
+    from playwright.sync_api import sync_playwright
+
+    with sync_playwright() as pw:
+        browser = pw.chromium.launch(headless=False)
+        try:
+            context = browser.new_context(locale="zh-TW")
+            page = context.new_page()
+            page.goto(LOGIN_URL)
+            input("請在剛開啟的瀏覽器中自行登入 Threads，看到首頁動態後回到這裡按 Enter… ")
+            state = slim_storage_state(context.storage_state())
+        finally:
+            browser.close()
+    if not has_session_cookie(state):
+        raise SourceError("沒有偵測到登入狀態（找不到 sessionid cookie），請確認已登入後再按 Enter。")
+    state_path.parent.mkdir(parents=True, exist_ok=True)
+    state_path.write_text(json.dumps(state), encoding="utf-8")
+    return state

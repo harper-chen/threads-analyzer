@@ -66,6 +66,17 @@ def cmd_compare(args, settings: Settings) -> int:
     return 0
 
 
+def cmd_login() -> int:
+    from .sources.playwright_scraper import DEFAULT_STATE_PATH, interactive_login
+
+    state = interactive_login()
+    print(f"\n已儲存登入 session（{len(state['cookies'])} 個 cookie）：{DEFAULT_STATE_PATH}")
+    print("本機 Worker 會自動使用這個檔案。這個檔案等同登入憑證，請勿上傳或分享。")
+    print("要讓雲端 Worker 也使用，請把以下指令的輸出存成 GitHub Secret「THREADS_STORAGE_STATE_B64」：")
+    print(f"  base64 -i {DEFAULT_STATE_PATH} | pbcopy   # macOS：複製到剪貼簿")
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="threads_analyzer")
     parser.add_argument("--log-level", default="INFO")
@@ -83,6 +94,8 @@ def main(argv: list[str] | None = None) -> int:
     c.add_argument("--source", choices=["auto", "playwright", "api", "mock"], default="auto")
     c.add_argument("--target", type=int, default=30)
 
+    sub.add_parser("login", help="log in to Threads by hand in a visible browser and save the session")
+
     w = sub.add_parser("worker", help="poll Supabase for queued jobs")
     w.add_argument("--once", action="store_true", help="process the queue once and exit")
 
@@ -93,6 +106,8 @@ def main(argv: list[str] | None = None) -> int:
         return cmd_analyze(args, settings)
     if args.cmd == "compare":
         return cmd_compare(args, settings)
+    if args.cmd == "login":
+        return cmd_login()
     from .worker import run_forever
 
     run_forever(settings, once=args.once)

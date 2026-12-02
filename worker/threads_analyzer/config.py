@@ -46,6 +46,12 @@ class Settings:
     retry_base_delay: float = field(default_factory=lambda: float(os.getenv("RETRY_BASE_DELAY_SECONDS", "2")))
     allow_mock_fallback: bool = field(default_factory=lambda: _env_bool("ALLOW_MOCK_FALLBACK", True))
 
+    # optional logged-in Threads session (Playwright storage state), created by
+    # `python -m threads_analyzer login`. Either a file path or the base64 of that
+    # file (for GitHub Secrets). Unset => public, logged-out scraping only.
+    threads_storage_state: str | None = field(default_factory=lambda: os.getenv("THREADS_STORAGE_STATE") or None)
+    threads_storage_state_b64: str | None = field(default_factory=lambda: os.getenv("THREADS_STORAGE_STATE_B64") or None)
+
     # official API (optional)
     threads_access_token: str | None = field(default_factory=lambda: os.getenv("THREADS_ACCESS_TOKEN") or None)
 

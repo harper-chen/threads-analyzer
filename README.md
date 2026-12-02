@@ -101,6 +101,7 @@ CLI 參數：`--source auto|playwright|api|mock`、`--target 30`、`--force`（�
 |---|---|---|---|
 | **官方 Threads API**（建議正式使用） | `graph.threads.net` 的 `/me/threads` + `/{id}/insights` | ✅ 有 | Meta 官方授權途徑，但**只能讀取權杖擁有者自己的帳號** |
 | **Playwright 公開頁** | 開啟 `threads.com/@帳號`，讀取頁面自身載入的 JSON（內嵌 script + GraphQL 回應），分批捲動 | ❌ 無 | 只讀公開資料、不登入、不繞過登入牆／驗證碼、每批間隔 ≥1.5 秒。但 **Meta 服務條款原則上禁止未經許可的自動化蒐集**，因此僅適合作為作業／研究示範，正式商用請改用官方 API 或取得授權 |
+| **Playwright + 已登入 session**（選用，v1.4） | 同上，但帶入帳號擁有者**自己手動登入**後儲存的 session（`python -m threads_analyzer login`） | ❌ 無 | 程式不輸入帳密、不繞過驗證碼，只讀取該帳號本來就看得到的公開貼文，捲動速率不變。仍受 Meta 服務條款限制，且有帳號被限制的風險，**請使用專用的測試帳號** |
 | **Mock 資料集** | 以 username 為種子產生的可重現資料 | ✅ 模擬 | 無合法性疑慮；報告、Dashboard、CSV 都會**明確標示為 mock** |
 
 **預設 fallback 順序（`--source auto`）**：快取 → 官方 API（有權杖時）→ Playwright → mock。每個來源失敗會 retry 3 次（2s／4s／8s 指數退避）並寫 log；若確認「帳號不存在」則直接失敗、**不會**改用 mock，避免產生誤導報告。
@@ -113,7 +114,17 @@ CLI 參數：`--source auto|playwright|api|mock`、`--target 30`、`--force`（�
 | @sunshingreenonion | 9 篇 | 本機 |
 | @eslite_global | 28 篇 | 本機 |
 
-三者都少於 30 篇，原因是 Threads 對未登入訪客顯示登入牆；為遵守「不登入、不繞過防護」的原則，系統不嘗試突破，而是在報告上標示「信心較低」。`reports/` 內的範例報告使用 mock 資料，用來展示 60 篇資料下的完整分析流程（含三群組分析）。若 Threads 改版導致欄位不同，需更新 `playwright_scraper.py` 的 `_is_post_node`／`parse_post_node`。
+三者都少於 30 篇，原因是 Threads 對未登入訪客顯示登入牆；為遵守「不登入、不繞過防護」的原則，系統不嘗試突破，而是在報告上標示「信心較低」。`reports/` 內的範例報告使用 mock 資料，用來展示 60 篇資料下的完整分析流程（含三群組分析）。面試官回饋希望能登入後取得 50 篇，因此 v1.4 加入選用的「已登入 session」模式（見下方〈使用已登入的 Threads session〉）。若 Threads 改版導致欄位不同，需更新 `playwright_scraper.py` 的 `_is_post_node`／`parse_post_node`。
+
+### 使用已登入的 Threads session（選用）
+
+未登入時 Threads 只開放少量貼文；要穩定取得 50 篇，可讓 Worker 使用**你自己手動登入**的 session：
+
+1. **建議先準備一個專用的 Threads 測試帳號**，不要用個人主帳號：自動化讀取可能觸發 Meta 的安全檢查或限制帳號。
+2. 在本機執行 `cd worker && python -m threads_analyzer login`。會開啟一個瀏覽器視窗，**由你自己輸入帳密登入**（程式不經手密碼），看到首頁動態後回到終端機按 Enter。session 會存到 `data/threads_state.json`（已列入 `.gitignore`，等同登入憑證，**不可上傳**）。
+3. **本機 Worker** 下次啟動時會自動使用這個 session。
+4. **雲端 Worker**（選用）：執行 `base64 -i data/threads_state.json | pbcopy`，把結果存成 GitHub Secret `THREADS_STORAGE_STATE_B64`。注意：從美國資料中心 IP 使用台灣登入的 session，可能被 Meta 要求重新驗證；若報告出現「session 可能已過期」，請重新執行步驟 2。
+5. 建立任務時把「目標篇數」設為 50。快取只有在篇數已達目標時才會被沿用，不會拿舊的 8 篇結果充數。
 
 ## 分析指標定義
 
@@ -136,7 +147,7 @@ CLI 參數：`--source auto|playwright|api|mock`、`--target 30`、`--force`（�
 ## 已知限制
 
 - **公開頁沒有曝光數**：用 Playwright 取得的資料，互動率分母只能用粉絲數或帳號中位數，跨帳號比較時頁面會提醒「基準不同不可直接比較」。
-- **未登入只看得到部分貼文（已實測）**：Threads 對訪客顯示登入牆，本機實測取得 9–28 篇；在 GitHub Actions（美國資料中心 IP）上更少，實測只有 4–8 篇。系統會警示「分析信心較低」，少於 9 篇時略過三群組分析，少於 5 篇時標示「資料嚴重不足，僅供參考」，但仍完成分析，不會讓任務失敗。穩定取得 30 篇以上需使用官方 API（限帳號本人授權）。
+- **未登入只看得到部分貼文（已實測）**：Threads 對訪客顯示登入牆，本機實測取得 9–28 篇；在 GitHub Actions（美國資料中心 IP）上更少，實測只有 4–8 篇。系統會警示「分析信心較低」，少於 9 篇時略過三群組分析，少於 5 篇時標示「資料嚴重不足，僅供參考」，但仍完成分析，不會讓任務失敗。穩定取得 30 篇以上需使用官方 API（限帳號本人授權），或使用選用的已登入 session 模式（見〈資料來源與合法性〉）。
 - **爬蟲依賴頁面內部 JSON 結構**：Threads 改版可能讓解析失效，此時會 fallback 並在任務顯示原因。
 - **關鍵字斷詞**：未安裝 jieba 時使用雙字詞，會出現「管說」之類的切分碎片；`requirements.txt` 已包含 jieba。
 - **相關不等於因果**：所有發現都是相關性，報告中「觀察」與「推測」分開標示，並附驗證方法（A/B 測試設計）。
