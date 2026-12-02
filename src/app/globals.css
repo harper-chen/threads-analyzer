@@ -208,3 +208,10 @@ button:disabled { opacity: 0.45; cursor: not-allowed; box-shadow: none; }
 .warn { background: var(--mid-bg); border: 1px solid var(--mid-line); padding: 10px 14px; border-radius: 12px; margin: 12px 0; }
 .error { color: var(--danger); font-size: 14px; }
 .footer-note { margin-top: 48px; padding-top: 16px; border-top: 1px dashed var(--line); }
+
+/* actual / target post count on the dashboard */
+.count { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.count strong { font-size: 15px; }
+.count.good strong { color: var(--good); }
+.count.mid strong { color: var(--mid); }
+.count.bad strong { color: var(--bad); }

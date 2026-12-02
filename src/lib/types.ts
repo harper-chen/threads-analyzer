@@ -14,6 +14,7 @@ export interface AnalysisJob {
   created_at: string;
   started_at: string | null;
   finished_at: string | null;
+  posts?: { count: number }[];
 }
 
 export interface Bucket {

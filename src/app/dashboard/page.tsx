@@ -10,7 +10,8 @@ export default async function Dashboard() {
   // RLS guarantees this only returns the signed-in user's jobs
   const { data, error } = await supabase
     .from("analysis_jobs")
-    .select("*")
+    // posts(count) = how many posts were actually collected for each job
+    .select("*, posts(count)")
     .order("created_at", { ascending: false })
     .limit(100);
 

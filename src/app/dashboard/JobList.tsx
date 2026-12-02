@@ -55,6 +55,7 @@ export default function JobList({ jobs }: { jobs: AnalysisJob[] }) {
             <th></th>
             <th>帳號</th>
             <th>狀態</th>
+            <th>篇數（實際／目標）</th>
             <th>資料來源</th>
             <th>建立時間</th>
             <th>操作</th>
@@ -81,6 +82,9 @@ export default function JobList({ jobs }: { jobs: AnalysisJob[] }) {
                 <td>
                   <span className={`badge ${j.status}`}>{STATUS_LABEL[j.status]}</span>
                   {j.attempts > 1 && <div className="muted">第 {j.attempts} 次</div>}
+                </td>
+                <td>
+                  <PostCount job={j} />
                 </td>
                 <td>
                   {j.data_source ? SOURCE_LABEL[j.data_source] : SOURCE_LABEL[j.source_preference]}
@@ -113,5 +117,20 @@ export default function JobList({ jobs }: { jobs: AnalysisJob[] }) {
       </table>
       </div>
     </div>
+  );
+}
+
+function PostCount({ job }: { job: AnalysisJob }) {
+  const actual = job.posts?.[0]?.count;
+  if (job.status !== "done" || actual === undefined) {
+    return <span className="muted">—／{job.target_posts}</span>;
+  }
+  const ratio = actual / job.target_posts;
+  const tone = ratio >= 1 ? "good" : ratio >= 0.5 ? "mid" : "bad";
+  return (
+    <span className={`count ${tone}`} title={ratio >= 1 ? "已達目標篇數" : "未達目標篇數，分析信心較低"}>
+      <strong>{actual}</strong>
+      <span className="muted">／{job.target_posts}</span>
+    </span>
   );
 }
