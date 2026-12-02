@@ -74,7 +74,7 @@
 | 單元測試 | `python -m pytest -q`、`npm test` | 73 + 12 項全數通過 |
 | 型別檢查 | `npm run typecheck`（比 `npm run build` 一次只報一個錯誤更有效率） | 修正後 0 錯誤 |
 | 本機執行 | `npm run build`、`npm run dev`，實際註冊、登入、建立任務 | 正常 |
-| 真實資料 | 用 Playwright 爬取真實帳號 | 未登入：@kangyongcai 15 篇、@sunshingreenonion 9 篇、@eslite_global 28 篇；已登入：蚵仔煎洋芋片品牌帳號 62 篇 |
+| 真實資料 | 用 Playwright 爬取真實帳號 | 未登入：@kangyongcai 15 篇、@sunshingreenonion 9 篇、@eslite_global 28 篇；已登入：蚵仔煎洋芋片品牌帳號 62 篇（本機）、新的公開帳號 55／55 篇（**關閉 Mac Worker 後由雲端處理**，確認面試官自行測試時也能取得完整資料） |
 | 看 Worker log | 每次跑完看 `scroll batch` 的篇數有沒有一直增加、`logged_in` 是不是 true | 因此發現捲動 bug（見 4-1 第 10 項） |
 | Demo 帳號 | 用無痕視窗、直接複製貼上信件裡的帳密登入，模擬面試官的操作 | 正常 |
 | 雲端部署 | Vercel + Supabase + GitHub Actions，**關閉本機 Worker** 後再測試，確認任務真的是雲端處理的 | 正常 |

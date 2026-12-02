@@ -3,7 +3,7 @@
 輸入一個 Threads 帳號名稱或網址 → 蒐集近期貼文（預設 55 篇，可設 30–200）→ 清理 → 互動分析、內容主題與媒體類型、三群組 NLP、內容策略觀察與 LLM 建議 → 在登入後的 Dashboard 查看報告、比較多個帳號、匯出 CSV／JSON。
 
 - **線上版**：https://threads-analyzer-seven.vercel.app（可自行註冊；建立任務後立即啟動雲端 Worker，通常 1–4 分鐘內完成）
-- **Demo 帳號**：已預先完成真實 Threads 帳號的分析報告，帳號密碼附在繳交信件中（不放在公開 repo）。Demo 報告由本機 Worker 以「已登入 session」抓取（實測可取得 50 篇以上）；若由雲端 Worker 在未登入狀態下處理，Threads 只開放少量貼文（實測 4–8 篇），報告會顯示資料不足提醒（見[已知限制](#已知限制)）。若要保留既有報告，建議以「新增分析」測試，而非對既有報告按「重跑」。
+- **Demo 帳號**：已預先完成真實 Threads 帳號的分析報告，帳號密碼附在繳交信件中（不放在公開 repo）。本機與雲端 Worker 都已設定「已登入 session」，實測皆可取得 55 篇（預設目標）；面試官自行註冊新帳號建立任務時，由雲端 Worker 處理即可取得完整資料。若 session 過期，Worker 會退回未登入模式，只能取得少量貼文並在報告顯示提醒（見[已知限制](#已知限制)）。若要保留既有報告，建議以「新增分析」測試，而非對既有報告按「重跑」。
 - 開發前規格：[`docs/PRD.md`](docs/PRD.md)（含開發中需求變更紀錄）
 - AI 協作紀錄：[`AI_LOG.md`](AI_LOG.md)
 - 範例報告（mock 資料）：[`reports/demo_brand/report.html`](reports/demo_brand/report.html)、[`report.md`](reports/demo_brand/report.md)
@@ -118,6 +118,7 @@ CLI 參數：`--source auto|playwright|api|mock`、`--target`（CLI 預設 30；
 | 多個帳號 | 未登入 | 4–8 篇 | 雲端（GitHub Actions，美國資料中心 IP） |
 | @national_palace_museum | 已登入 | 21 篇（捲動 bug，已修正） | 本機 |
 | 蚵仔煎洋芋片品牌帳號 | 已登入 | 62 篇（目標 50） | 本機 |
+| 新的公開帳號 | 已登入 | 55 篇（目標 55） | 雲端（GitHub Actions，Mac Worker 關閉時實測） |
 
 未登入時 Threads 會顯示登入牆，所以都少於 30 篇；系統不嘗試破解，而是在報告上標示「信心較低」。面試官回饋希望能登入後取得 50 篇，因此 v1.4 加入選用的「已登入 session」模式（見下方說明）。第一次實測停在 21 篇，原因是登入後版面多了左側導覽列，滑鼠在左上角捲動時捲到的是導覽列而不是貼文；改為先把滑鼠移到貼文區再捲動後，即可取得 60 篇以上。`reports/` 內的範例報告使用 mock 資料，用來展示 60 篇資料下的完整分析流程。若 Threads 改版導致欄位不同，需更新 `playwright_scraper.py` 的 `_is_post_node`／`parse_post_node`。
 
@@ -128,7 +129,7 @@ CLI 參數：`--source auto|playwright|api|mock`、`--target`（CLI 預設 30；
 1. **建議先準備一個專用的 Threads 測試帳號**，不要用個人主帳號：自動化讀取可能觸發 Meta 的安全檢查或限制帳號。
 2. 在本機執行 `cd worker && python -m threads_analyzer login`（若登入時的圖片驗證點不動，改用 `login --cookie`：在你平常已登入 Threads 的 Chrome 開啟開發人員工具 → Application → Cookies，複製 `sessionid` 貼上即可）。會開啟一個瀏覽器視窗，**由你自己輸入帳密登入**（程式不經手密碼），看到首頁動態後回到終端機按 Enter。session 會存到 `data/threads_state.json`（已列入 `.gitignore`，等同登入憑證，**不可上傳**）。
 3. **本機 Worker** 下次啟動時會自動使用這個 session。
-4. **雲端 Worker**（選用）：執行 `base64 -i data/threads_state.json | pbcopy`，把結果存成 GitHub Secret `THREADS_STORAGE_STATE_B64`。注意：從美國資料中心 IP 使用台灣登入的 session，可能被 Meta 要求重新驗證；若報告出現「session 可能已過期」，請重新執行步驟 2。
+4. **雲端 Worker**（選用）：執行 `base64 -i data/threads_state.json | pbcopy`，把結果存成 GitHub Secret `THREADS_STORAGE_STATE_B64`。已實測可在雲端取得 55 篇。注意：從美國資料中心 IP 使用台灣登入的 session，之後仍可能被 Meta 要求重新驗證；若報告出現「session 可能已過期」，請重新執行步驟 2 並覆蓋這個 Secret。
 5. 建立任務（網站預設目標 55 篇）。快取只有在篇數已達目標時才會被沿用，不會拿舊的 8 篇結果充數。
 
 ## 分析指標定義
