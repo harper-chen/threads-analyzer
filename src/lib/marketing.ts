@@ -281,7 +281,8 @@ export function kolProfiles(accounts: CompareAccount[], textsByJob: Record<strin
     const lines: string[] = [];
 
     if (largest === i && topEff === i) lines.push("兼具粉絲規模與互動效率，可優先評估。");
-    else if (largest === i) lines.push("粉絲規模最大，但每千粉絲互動相對較低，較適合以曝光為目標的合作。");
+    else if (largest === i && topEff !== null) lines.push("粉絲規模最大，但每千粉絲互動相對較低，較適合以曝光為目標的合作。");
+    else if (largest === i) lines.push("粉絲規模最大，互動效率和其他帳號差不多，適合同時追求曝光與互動的合作。");
     else if (topEff === i) lines.push("粉絲規模不是最大，但互動效率最高，可評估利基型或口碑型合作。");
     if (largest === i) tags.push("粉絲最多");
     if (topEff === i) tags.push("互動效率最高");

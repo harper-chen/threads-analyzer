@@ -192,6 +192,15 @@ function closeCall(x: { top: { v: number }; second: { a: CompareAccount; v: numb
   return r - 1 < MIN_EFFECT ? `（與第二名 @${x.second.a.username} 的 ${x.second.v.toFixed(digits)} 差距不到 10%）` : "";
 }
 
+function listValues(accounts: CompareAccount[], get: (s: Summary) => number | null, digits = 1): string {
+  return accounts
+    .map((a) => {
+      const v = get(a.summary);
+      return `@${a.username} ${v === null ? "—" : digits ? v.toFixed(digits) : v.toLocaleString("zh-TW")}`;
+    })
+    .join("、");
+}
+
 export function buildConclusions(accounts: CompareAccount[]): Conclusion[] {
   const out: Conclusion[] = [];
 
@@ -199,13 +208,20 @@ export function buildConclusions(accounts: CompareAccount[]): Conclusion[] {
   const eng = leaderAndRest(accounts, per1kFollowers);
   if (eng) {
     const r = ratio(eng.top.v, eng.last.v);
+    const clear = r - 1 >= MIN_EFFECT;
     out.push({
       id: "per1k",
-      title: r - 1 >= MIN_EFFECT ? `@${eng.top.a.username} 的內容效率最高` : "各帳號的內容效率差不多",
-      evidence: `一般貼文每千粉絲互動 ${eng.top.v.toFixed(1)}，比 @${eng.last.a.username}（${eng.last.v.toFixed(1)}）${times(r)}${closeCall(eng)}。這個指標用中位數計算，已排除帳號大小與爆文的影響。`,
-      hypothesis: "可能是內容與受眾的契合度較高，或粉絲黏著度較好；也可能是粉絲數較少的帳號天生互動率較高（小帳號效應）。",
-      verify: `檢視 @${eng.top.a.username} 互動最高的貼文主題與格式，選 1–2 種在其他帳號複製測試 2 週，比較每千粉絲互動是否提升。`,
-      strong: r - 1 >= MIN_EFFECT,
+      title: clear ? `@${eng.top.a.username} 的內容效率最高` : "各帳號的內容效率差不多",
+      evidence: clear
+        ? `一般貼文每千粉絲互動 ${eng.top.v.toFixed(1)}，比 @${eng.last.a.username}（${eng.last.v.toFixed(1)}）${times(r)}${closeCall(eng)}。這個指標用中位數計算，已排除帳號大小與爆文的影響。`
+        : `一般貼文每千粉絲互動：${listValues(accounts, per1kFollowers)}，差距不到 10%。這個指標用中位數計算，已排除帳號大小與爆文的影響。`,
+      hypothesis: clear
+        ? "可能是內容與受眾的契合度較高，或粉絲黏著度較好；也可能是粉絲數較少的帳號天生互動率較高（小帳號效應）。"
+        : "以帳號大小換算後，各帳號一般貼文的吸引力相近；差異比較可能出在題材、留言互動或發文頻率。",
+      verify: clear
+        ? `檢視 @${eng.top.a.username} 互動最高的貼文主題與格式，選 1–2 種在其他帳號複製測試 2 週，比較每千粉絲互動是否提升。`
+        : "參考下方的題材與討論度結論，挑一個差異最大的面向做 2 週測試。",
+      strong: clear,
     });
   } else {
     const med = leaderAndRest(accounts, (s) => s.overview.median_likes);
@@ -214,7 +230,9 @@ export function buildConclusions(accounts: CompareAccount[]): Conclusion[] {
       out.push({
         id: "median",
         title: r - 1 >= MIN_EFFECT ? `@${med.top.a.username} 的一般貼文表現最好` : "各帳號的一般貼文表現差不多",
-        evidence: `每篇按讚中位數 ${med.top.v.toLocaleString("zh-TW")}，比 @${med.last.a.username}（${med.last.v.toLocaleString("zh-TW")}）${times(r)}。因缺少粉絲數，未排除帳號大小的影響。`,
+        evidence: r - 1 >= MIN_EFFECT
+          ? `每篇按讚中位數 ${med.top.v.toLocaleString("zh-TW")}，比 @${med.last.a.username}（${med.last.v.toLocaleString("zh-TW")}）${times(r)}。因缺少粉絲數，未排除帳號大小的影響。`
+          : `每篇按讚中位數：${listValues(accounts, (x) => x.overview.median_likes, 0)}，差距不到 10%。因缺少粉絲數，未排除帳號大小的影響。`,
         hypothesis: "可能反映帳號規模差異，而不一定是內容品質差異。",
         verify: "取得粉絲數（或使用官方 API 的曝光數）後重新比較每千粉絲互動數。",
         strong: r - 1 >= MIN_EFFECT,
@@ -229,7 +247,9 @@ export function buildConclusions(accounts: CompareAccount[]): Conclusion[] {
     out.push({
       id: "conversation",
       title: r - 1 >= MIN_EFFECT ? `@${conv.top.a.username} 最能引發討論` : "各帳號引發討論的程度差不多",
-      evidence: `每 100 個讚帶來 ${conv.top.v.toFixed(1)} 則留言，@${conv.last.a.username} 只有 ${conv.last.v.toFixed(1)} 則（${times(r)}）${closeCall(conv)}。`,
+      evidence: r - 1 >= MIN_EFFECT
+        ? `每 100 個讚帶來 ${conv.top.v.toFixed(1)} 則留言，@${conv.last.a.username} 只有 ${conv.last.v.toFixed(1)} 則（${times(r)}）${closeCall(conv)}。`
+        : `每 100 個讚的留言數：${listValues(accounts, repliesPer100Likes)}，差距不到 10%。`,
       hypothesis: "可能較常使用提問、徵求意見或有爭議性的開頭，讓讀者有理由留言，而不只是按讚。",
       verify: `在 @${conv.last.a.username} 的貼文結尾加入明確提問，連續 10 篇與前 10 篇比較每 100 個讚的留言數。`,
       strong: r - 1 >= MIN_EFFECT,
