@@ -103,6 +103,11 @@ export interface Summary {
   groups: { skipped: boolean; reason?: string; method?: string; groups?: Record<"high" | "mid" | "low", GroupInfo> };
   cleaning: { raw_count: number; duplicates_removed: number; dropped_without_time: number; missing_fields: Record<string, number>; final_count: number; collected_count?: number; analyzed_count?: number };
   observations: Observation[];
+  /** LLM structure breakdown of the top posts (newer reports only; rule-based fallback in the UI). */
+  post_breakdown?: {
+    source: "llm";
+    items: { post_id: string; hook?: string; purpose?: string; pain_point?: string; structure?: string; tone?: string; cta?: string; template?: string }[];
+  };
   meta: { username: string; data_source: string; is_mock: boolean; post_count: number };
   warnings: string[];
   timezone: string;

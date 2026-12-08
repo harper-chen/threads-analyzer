@@ -7,6 +7,7 @@ from dataclasses import dataclass
 from typing import Any
 
 from .analysis import analyze
+from .breakdown import llm_breakdown
 from .cleaning import clean_posts
 from .config import Settings
 from .fetch import fetch_posts
@@ -63,6 +64,14 @@ def run_pipeline(username: str, settings: Settings, preference: str = "auto", ta
     summary["timezone"] = settings.timezone
     observations = build_observations(summary, rows)
     summary["observations"] = observations
+    if use_llm:
+        try:  # optional extra; never let it fail the job
+            breakdown = llm_breakdown(summary["top_posts"], settings)
+        except Exception as exc:  # noqa: BLE001
+            log.warning("post breakdown skipped", extra={"ctx": {"error": str(exc)}})
+            breakdown = None
+        if breakdown:
+            summary["post_breakdown"] = breakdown
     meta = {"username": username, "data_source": fetched.source, "is_mock": fetched.is_mock, "post_count": len(rows)}
     summary["meta"] = meta
     summary["warnings"] = warnings

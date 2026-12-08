@@ -6,6 +6,7 @@ import {
   spanDays, typeShares, winners, type CompareAccount,
 } from "@/lib/compare";
 import { SOURCE_LABEL, fmtNum } from "@/lib/format";
+import { fitLevel, kolProfiles, parseKeywords, stabilityLevel } from "@/lib/marketing";
 import { createClient } from "@/lib/supabase/server";
 import type { AnalysisResult } from "@/lib/types";
 
@@ -15,6 +16,7 @@ const SECTIONS = [
   ["conclusions", "比較結論"],
   ["baseline", "比較基準"],
   ["metrics", "指標"],
+  ["kol", "KOL 評估"],
   ["strategy", "內容策略"],
   ["top", "代表貼文"],
 ] as const;
@@ -27,8 +29,8 @@ const TYPE_COLORS: Record<string, string> = {
   mixed: "#b5452f",
 };
 
-export default async function Compare({ searchParams }: { searchParams: Promise<{ ids?: string }> }) {
-  const { ids = "" } = await searchParams;
+export default async function Compare({ searchParams }: { searchParams: Promise<{ ids?: string; brand?: string }> }) {
+  const { ids = "", brand = "" } = await searchParams;
   const jobIds = [...new Set(ids.split(",").filter(Boolean))].slice(0, 4);
 
   const supabase = await createClient();
@@ -77,6 +79,30 @@ export default async function Compare({ searchParams }: { searchParams: Promise<
   const chartMetrics = METRICS.filter((m) => ["per1k", "median_likes", "reply_ratio", "per_week"].includes(m.key))
     .filter((m) => accounts.filter((a) => m.get(a.summary) !== null).length >= 2);
   const typeKeys = [...new Set(accounts.flatMap((a) => typeShares(a.summary).map((t) => t.key)))];
+  // KOL evaluation needs the post texts (commercial-post share, brand keyword fit)
+  const { data: postTexts } = await supabase.from("posts").select("job_id,text").in("job_id", accounts.map((a) => a.jobId));
+  const textsByJob: Record<string, string[]> = {};
+  for (const p of (postTexts ?? []) as { job_id: string; text: string | null }[]) {
+    (textsByJob[p.job_id] ??= []).push(p.text ?? "");
+  }
+  const brandKeywords = parseKeywords(brand);
+  const kols = kolProfiles(accounts, textsByJob, brandKeywords);
+  const pctOrDash = (v: number | null) => (v === null ? "—" : `${Math.round(v * 100)}%`);
+  const kolRows: { label: string; hint?: string; cell: (k: (typeof kols)[number]) => string }[] = [
+    { label: "粉絲數", cell: (k) => (k.followers ? fmtNum(k.followers) : "—") },
+    { label: "每千粉絲互動數", hint: "排除帳號大小，看互動效率", cell: (k) => formatValue(k.per1k, "dec") },
+    { label: "中位數 like", hint: "一般貼文的表現，不受爆文影響", cell: (k) => fmtNum(k.medianLikes) },
+    { label: "中位數 reply", cell: (k) => fmtNum(k.medianReplies) },
+    { label: "每 100 like 的回覆數", hint: "越高代表粉絲越願意討論", cell: (k) => formatValue(k.replyRatio, "dec") },
+    { label: "每週發文數", cell: (k) => formatValue(k.perWeek, "dec") },
+    { label: "表現穩定性", hint: "中位數 ÷ 平均 like；越低代表越依賴少數爆文", cell: (k) => (k.stability === null ? "—" : `${stabilityLevel(k.stability)}（${k.stability.toFixed(2)}）`) },
+    { label: "疑似業配貼文比例", hint: "關鍵字初步判斷，需人工確認", cell: (k) => pctOrDash(k.commercial) },
+    {
+      label: "品牌主題契合度",
+      hint: brandKeywords.length ? `提到「${brandKeywords.join("、")}」的貼文比例` : "在上方輸入品牌關鍵字即可計算",
+      cell: (k) => (k.fit === null ? "—" : `${fitLevel(k.fit)}（${pctOrDash(k.fit)}）`),
+    },
+  ];
   const typeLabelOf = (k: string) => accounts.flatMap((a) => typeShares(a.summary)).find((t) => t.key === k)?.label ?? k;
 
   return (
@@ -219,6 +245,67 @@ export default async function Compare({ searchParams }: { searchParams: Promise<
             );
           })}
         </div>
+      </section>
+
+      {/* ---------- KOL evaluation ---------- */}
+      <section id="kol" className="section">
+        <div className="section-head">
+          <div>
+            <div className="eyebrow-label">KOL evaluation</div>
+            <h2>KOL 合作評估</h2>
+          </div>
+          <p className="muted">把比較的帳號當成 KOL 候選名單，從規模、效率、穩定性與契合度評估</p>
+        </div>
+        <form className="kol-form" method="get" action="/compare">
+          <input type="hidden" name="ids" value={accounts.map((a) => a.jobId).join(",")} />
+          <label htmlFor="brand"><b>品牌關鍵字</b></label>
+          <input id="brand" type="text" name="brand" defaultValue={brand} placeholder="例如：牙齒, 美白, 口腔保健（用逗號分隔）" />
+          <button className="btn" type="submit">計算主題契合度</button>
+        </form>
+        <div className="card table-card">
+          <table className="compare-table">
+            <thead>
+              <tr>
+                <th>評估面向</th>
+                {accounts.map((a, i) => (
+                  <th key={a.jobId} className="num"><span className="dot" style={{ background: colors[i] }} />@{a.username}</th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {kolRows.map((row) => (
+                <tr key={row.label}>
+                  <td>
+                    {row.label}
+                    {row.hint && <div className="muted small">{row.hint}</div>}
+                  </td>
+                  {kols.map((k) => <td key={k.jobId} className="num">{row.cell(k)}</td>)}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        <div className={gridClass} style={{ marginTop: 14 }}>
+          {kols.map((k, i) => (
+            <article key={k.jobId} className="card" style={{ borderTop: `3px solid ${colors[i]}` }}>
+              <b>@{k.username}</b>
+              {k.tags.length > 0 && (
+                <div className="chips" style={{ marginTop: 8 }}>
+                  {k.tags.map((t) => <span key={t} className={`chip ${t === "依賴爆文" || t === "業配比例高" ? "down" : "up"}`}>{t}</span>)}
+                </div>
+              )}
+              <p className="kol-verdict">{k.verdict}</p>
+            </article>
+          ))}
+        </div>
+        <details style={{ marginTop: 12 }}>
+          <summary>評估限制與下一步</summary>
+          <ul className="small muted">
+            <li>主題契合度只代表內容常提到品牌相關主題，不代表粉絲族群就是品牌的目標客群。</li>
+            <li>業配比例用關鍵字初步判斷，可能有誤判，正式評估前請人工確認。</li>
+            <li>合作報價、導購成效（專屬折扣碼或 UTM）與過往合作紀錄需要公司內部資料，可作為 KOL 管理系統的下一步。</li>
+          </ul>
+        </details>
       </section>
 
       {/* ---------- strategy ---------- */}

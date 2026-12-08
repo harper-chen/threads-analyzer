@@ -267,3 +267,23 @@ button:disabled { opacity: 0.45; cursor: not-allowed; box-shadow: none; }
 .hbar-metric.down { color: var(--bad); }
 .hbar-metric small { font-size: 11.5px; }
 .takeaway { margin: 14px 0 0; padding-top: 12px; border-top: 1px dashed var(--line); font-size: 13.5px; color: var(--ink-2); }
+
+/* ---------- marketing decision views: breakdown, content matrix, KOL ---------- */
+.clamp4 { display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
+.breakdown-card { display: flex; flex-direction: column; gap: 10px; }
+.breakdown-text { margin: 0; font-size: 14px; line-height: 1.6; color: var(--ink); white-space: pre-line; }
+.breakdown-list { display: grid; grid-template-columns: 76px 1fr; gap: 6px 10px; margin: 0; font-size: 13.5px; }
+.breakdown-list dt { color: var(--accent); font-weight: 600; }
+.breakdown-list dd { margin: 0; color: var(--ink-2); }
+.breakdown-template { margin-top: auto; padding: 10px 12px; border-radius: 10px; background: var(--good-bg); font-size: 13.5px; color: var(--ink); }
+.breakdown-template .tag { margin-bottom: 6px; }
+.decision-list { list-style: none; padding: 0; margin: 0 0 12px; display: grid; gap: 10px; }
+.decision { display: flex; gap: 10px; align-items: flex-start; font-size: 14px; color: var(--ink-2); line-height: 1.55; }
+.decision.faint { opacity: 0.6; }
+.decision-tag { flex: none; font-size: 11.5px; font-weight: 700; padding: 2px 8px; border-radius: 6px; background: #f3f4f6; color: var(--ink-2); }
+.decision.grow .decision-tag { background: var(--good-bg); color: var(--good); }
+.decision.core .decision-tag { background: var(--accent-bg); color: var(--accent); }
+.decision.review .decision-tag { background: var(--bad-bg); color: var(--bad); }
+.kol-form { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-bottom: 14px; }
+.kol-form input[type="text"] { flex: 1 1 260px; }
+.kol-verdict { font-size: 13.5px; color: var(--ink-2); line-height: 1.6; margin: 8px 0 0; }

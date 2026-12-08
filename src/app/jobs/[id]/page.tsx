@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { BarChart, ScatterChart } from "@/components/charts";
+import { BarChart, MatrixChart, ScatterChart } from "@/components/charts";
+import { QUADRANT_LABEL, breakdownFor, contentMatrix } from "@/lib/marketing";
 import { SOURCE_LABEL, TYPE_LABEL, fmtNum, fmtRate, fmtTime } from "@/lib/format";
 import { createClient } from "@/lib/supabase/server";
 import type { AnalysisJob, AnalysisResult, PostRow } from "@/lib/types";
@@ -10,7 +11,9 @@ export const dynamic = "force-dynamic";
 const SECTIONS = [
   ["overview", "總覽"],
   ["top", "Top 貼文"],
+  ["breakdown", "爆文拆解"],
   ["content", "內容主題"],
+  ["matrix", "內容投資矩陣"],
   ["charts", "圖表"],
   ["keywords", "關鍵字"],
   ["insights", "策略觀察"],
@@ -55,6 +58,8 @@ export default async function JobReport({ params }: { params: Promise<{ id: stri
   const groups = s.groups.groups;
   const warnings = (job.warnings ?? []).filter((w) => !(s.meta.is_mock && w.startsWith("使用 mock")));
   const isLLM = result.recommendation_source === "llm";
+  const matrix = contentMatrix(s.topics?.topics);
+  const breakdownPosts = (s.top_posts ?? []).slice(0, 3);
 
   const primaryKpis = [
     { icon: "📝", label: "貼文數", value: fmtNum(ov.post_count), hint: `${ov.date_from} ~ ${ov.date_to}` },
@@ -181,6 +186,51 @@ export default async function JobReport({ params }: { params: Promise<{ id: stri
         </div>
       </section>
 
+      {/* ---------- top-post breakdown ---------- */}
+      <section id="breakdown" className="section">
+        <div className="section-head">
+          <div>
+            <div className="eyebrow-label">What made them work</div>
+            <h2>高互動貼文拆解</h2>
+          </div>
+          <p className="muted">拆解前 3 篇的寫法，提供可測試的文案方向</p>
+        </div>
+        {breakdownPosts.length ? (
+          <div className="grid3">
+            {breakdownPosts.map((p, i) => {
+              const b = breakdownFor(p, s.post_breakdown?.items);
+              return (
+                <article key={p.post_id} className="card breakdown-card">
+                  <div className="spread">
+                    <span className={`rank ${i === 0 ? "r1" : ""}`}>{i + 1}</span>
+                    <span className="badge">{b.source === "llm" ? "✨ LLM 拆解" : "規則式拆解"}</span>
+                  </div>
+                  <p className="breakdown-text clamp4">
+                    {p.url ? <a href={p.url} target="_blank" rel="noreferrer">{p.text || "（無文字）"}</a> : p.text || "（無文字）"}
+                  </p>
+                  <div className="muted small">❤️ {fmtNum(p.likes)} · 💬 {fmtNum(p.replies)} · 🔁 {fmtNum(p.reposts)} · 互動率 {rate(p.engagement_rate)}</div>
+                  <dl className="breakdown-list">
+                    <dt>開頭 Hook</dt><dd>{b.hook}</dd>
+                    <dt>內容目的</dt><dd>{b.purpose}</dd>
+                    {b.painPoint && <><dt>受眾痛點</dt><dd>{b.painPoint}</dd></>}
+                    <dt>文案形式</dt><dd>{b.form}</dd>
+                    {b.tone && <><dt>語氣</dt><dd>{b.tone}</dd></>}
+                    <dt>互動設計</dt><dd>{b.interaction}</dd>
+                  </dl>
+                  <div className="breakdown-template">
+                    <span className="tag verify">可測試的寫法</span>
+                    <div>{b.template}</div>
+                  </div>
+                </article>
+              );
+            })}
+          </div>
+        ) : (
+          <p className="muted">沒有可拆解的貼文。</p>
+        )}
+        <p className="muted small" style={{ marginTop: 10 }}>提供文案結構靈感，不直接複製原文；成效仍需實際發文驗證。</p>
+      </section>
+
       {/* ---------- content topics & media ---------- */}
       <section id="content" className="section">
         <div className="section-head">
@@ -227,6 +277,46 @@ export default async function JobReport({ params }: { params: Promise<{ id: stri
             )}
           </div>
         </div>
+      </section>
+
+      {/* ---------- content investment matrix ---------- */}
+      <section id="matrix" className="section">
+        <div className="section-head">
+          <div>
+            <div className="eyebrow-label">Content investment</div>
+            <h2>內容投資矩陣</h2>
+          </div>
+          <p className="muted">看內容資源有沒有花在表現好的題材上</p>
+        </div>
+        {matrix ? (
+          <div className="grid-content">
+            <div className="card">
+              <MatrixChart title="發文占比 × 互動表現" points={matrix.points} avgShare={matrix.avgShare} />
+              <p className="muted small" style={{ margin: 0 }}>
+                泡泡大小＝篇數；淡色＝少於 3 篇，僅供參考。互動倍數以中位數計算，1.0× 代表帳號一般水準。
+              </p>
+            </div>
+            <div className="card">
+              <h3 style={{ marginTop: 0 }}>行銷決策建議</h3>
+              <ul className="decision-list">
+                {matrix.decisions.map((d) => (
+                  <li key={d.text} className={`decision ${d.quadrant} ${d.reliable ? "" : "faint"}`}>
+                    <span className="decision-tag">{QUADRANT_LABEL[d.quadrant]}</span>
+                    <span>{d.text}</span>
+                  </li>
+                ))}
+              </ul>
+              <p className="muted small" style={{ marginBottom: 0 }}>
+                ⚠️ 這裡只看互動。如果某類貼文（例如產品介紹）的目標是銷售，請一併參考轉換或訂單數據，不要只因互動低就減少投入。
+              </p>
+            </div>
+          </div>
+        ) : (
+          <div className="callout info">
+            <span>ℹ️</span>
+            <div>{s.topics?.topics?.length ? "可比較的內容主題不足 2 個，暫時無法畫出矩陣。" : "此報告產生於主題分析上線前，請按「重跑」以取得內容投資矩陣。"}</div>
+          </div>
+        )}
       </section>
 
       {/* ---------- charts ---------- */}
