@@ -1,4 +1,6 @@
 // Pure helpers for the multi-account comparison page (unit-tested in compare.test.ts).
+import { TYPE_LABEL } from "./format.ts";
+import { bestBand, timeBands, type TimedPost } from "./timing.ts";
 import type { Summary } from "./types";
 
 export interface CompareAccount {
@@ -6,6 +8,8 @@ export interface CompareAccount {
   username: string;
   source: string | null;
   summary: Summary;
+  /** Optional per-post rows (needed for median-based posting-time analysis). */
+  posts?: TimedPost[];
 }
 
 export const ACCOUNT_COLORS = ["#1f5c4a", "#c08a2e", "#44607a", "#b5452f"]; // green, ochre, slate, brick
@@ -49,12 +53,12 @@ export interface Metric {
 }
 
 export const METRICS: Metric[] = [
-  { key: "per1k", label: "每千粉絲互動數", hint: "（like+reply+repost+quote）÷ 粉絲數 × 1000，排除帳號大小的影響", get: per1kFollowers, better: "high", format: "dec" },
-  { key: "median_likes", label: "中位數 like", hint: "不受單篇爆文影響", get: (s) => s.overview.median_likes, better: "high", format: "num" },
-  { key: "avg_likes", label: "平均 like", get: (s) => s.overview.avg_likes, better: "high", format: "num" },
-  { key: "avg_replies", label: "平均 reply", get: (s) => s.overview.avg_replies, better: "high", format: "num" },
-  { key: "reply_ratio", label: "每 100 like 的回覆數", hint: "越高代表越能引發討論", get: repliesPer100Likes, better: "high", format: "dec" },
-  { key: "avg_reposts", label: "平均 repost", get: (s) => s.overview.avg_reposts, better: "high", format: "num" },
+  { key: "per1k", label: "每千粉絲互動數", hint: "（按讚＋留言＋轉發＋引用）÷ 粉絲數 × 1000，排除帳號大小的影響", get: per1kFollowers, better: "high", format: "dec" },
+  { key: "median_likes", label: "每篇按讚（中位數）", hint: "一般貼文的表現，不受單篇爆文影響", get: (s) => s.overview.median_likes, better: "high", format: "num" },
+  { key: "median_replies", label: "每篇留言（中位數）", get: (s) => s.overview.median_replies, better: "high", format: "num" },
+  { key: "avg_likes", label: "平均按讚", hint: "含爆文；與中位數差很多代表表現不平均", get: (s) => s.overview.avg_likes, better: "high", format: "num" },
+  { key: "reply_ratio", label: "每 100 個讚的留言數", hint: "越高代表越能引發討論", get: repliesPer100Likes, better: "high", format: "dec" },
+  { key: "avg_reposts", label: "平均轉發", get: (s) => s.overview.avg_reposts, better: "high", format: "num" },
   { key: "followers", label: "粉絲數", get: (s) => s.overview.follower_count, better: null, format: "num" },
   { key: "per_week", label: "每週發文數", get: postsPerWeek, better: null, format: "dec" },
 ];
@@ -118,7 +122,7 @@ export function typeShares(s: Summary): TypeShare[] {
   const total = s.post_types.reduce((n, t) => n + t.count, 0) || 1;
   return s.post_types
     .filter((t) => t.count > 0)
-    .map((t) => ({ key: String(t.key), label: t.label, share: t.count / total, count: t.count, rate: t.avg_engagement_rate }))
+    .map((t) => ({ key: String(t.key), label: TYPE_LABEL[String(t.key)] ?? t.label, share: t.count / total, count: t.count, rate: t.avg_engagement_rate }))
     .sort((a, b) => b.share - a.share);
 }
 
@@ -128,20 +132,31 @@ export function bestType(s: Summary): TypeShare | null {
   return eligible.sort((a, b) => (b.rate ?? 0) - (a.rate ?? 0))[0] ?? null;
 }
 
+type TopicStat = NonNullable<Summary["topics"]>["topics"][number];
+
+/** The account's best-performing named topic (≥3 posts, ≥10% above usual). */
+export function bestTopic(s: Summary): TopicStat | null {
+  const ts = (s.topics?.topics ?? []).filter((t) => t.label !== "其他" && t.reliable && t.lift >= 1 + MIN_EFFECT);
+  return [...ts].sort((a, b) => b.lift - a.lift)[0] ?? null;
+}
+
 export interface HourProfile {
   counts: number[]; // posts per hour 0–23
   peakHour: number | null; // hour with the most posts
-  bestHour: number | null; // hour with the best average likes (≥2 posts)
 }
 
 export function hourProfile(s: Summary): HourProfile {
   const counts = Array.from({ length: 24 }, () => 0);
   for (const b of s.time.by_hour) counts[Number(b.key)] = b.count;
   const peak = Math.max(...counts);
-  const peakHour = peak > 0 ? counts.indexOf(peak) : null;
-  const eligible = s.time.by_hour.filter((b) => b.count >= 2);
-  const best = eligible.sort((a, b) => b.avg_likes - a.avg_likes)[0];
-  return { counts, peakHour, bestHour: best ? Number(best.key) : null };
+  return { counts, peakHour: peak > 0 ? counts.indexOf(peak) : null };
+}
+
+/** Best posting band by median interactions (≥3 posts, ≥10% above usual); "—" without post rows. */
+export function bestTimeLabel(a: CompareAccount): string {
+  if (!a.posts?.length) return "—";
+  const best = bestBand(timeBands(a.posts, a.summary.timezone || "Asia/Taipei"));
+  return best ? best.label : "各時段差不多";
 }
 
 export const hourLabel = (h: number | null) => (h === null ? "—" : `${String(h).padStart(2, "0")}:00`);
@@ -186,7 +201,7 @@ export function buildConclusions(accounts: CompareAccount[]): Conclusion[] {
     const r = ratio(eng.top.v, eng.last.v);
     out.push({
       id: "per1k",
-      title: `@${eng.top.a.username} 的內容效率最高`,
+      title: r - 1 >= MIN_EFFECT ? `@${eng.top.a.username} 的內容效率最高` : "各帳號的內容效率差不多",
       evidence: `每千粉絲平均互動 ${eng.top.v.toFixed(1)}，比 @${eng.last.a.username}（${eng.last.v.toFixed(1)}）${times(r)}${closeCall(eng)}。這個指標已排除帳號大小的影響。`,
       hypothesis: "可能是內容與受眾的契合度較高，或粉絲黏著度較好；也可能是粉絲數較少的帳號天生互動率較高（小帳號效應）。",
       verify: `檢視 @${eng.top.a.username} 互動最高的貼文主題與格式，選 1–2 種在其他帳號複製測試 2 週，比較每千粉絲互動是否提升。`,
@@ -198,8 +213,8 @@ export function buildConclusions(accounts: CompareAccount[]): Conclusion[] {
       const r = ratio(med.top.v, med.last.v);
       out.push({
         id: "median",
-        title: `@${med.top.a.username} 的一般貼文表現最好`,
-        evidence: `中位數 like ${med.top.v.toLocaleString("zh-TW")}，比 @${med.last.a.username}（${med.last.v.toLocaleString("zh-TW")}）${times(r)}。因缺少粉絲數，未排除帳號大小的影響。`,
+        title: r - 1 >= MIN_EFFECT ? `@${med.top.a.username} 的一般貼文表現最好` : "各帳號的一般貼文表現差不多",
+        evidence: `每篇按讚中位數 ${med.top.v.toLocaleString("zh-TW")}，比 @${med.last.a.username}（${med.last.v.toLocaleString("zh-TW")}）${times(r)}。因缺少粉絲數，未排除帳號大小的影響。`,
         hypothesis: "可能反映帳號規模差異，而不一定是內容品質差異。",
         verify: "取得粉絲數（或使用官方 API 的曝光數）後重新比較每千粉絲互動數。",
         strong: r - 1 >= MIN_EFFECT,
@@ -213,10 +228,10 @@ export function buildConclusions(accounts: CompareAccount[]): Conclusion[] {
     const r = ratio(conv.top.v, conv.last.v);
     out.push({
       id: "conversation",
-      title: `@${conv.top.a.username} 最能引發討論`,
-      evidence: `每 100 個 like 帶來 ${conv.top.v.toFixed(1)} 則回覆，@${conv.last.a.username} 只有 ${conv.last.v.toFixed(1)} 則（${times(r)}）${closeCall(conv)}。`,
+      title: r - 1 >= MIN_EFFECT ? `@${conv.top.a.username} 最能引發討論` : "各帳號引發討論的程度差不多",
+      evidence: `每 100 個讚帶來 ${conv.top.v.toFixed(1)} 則留言，@${conv.last.a.username} 只有 ${conv.last.v.toFixed(1)} 則（${times(r)}）${closeCall(conv)}。`,
       hypothesis: "可能較常使用提問、徵求意見或有爭議性的開頭，讓讀者有理由留言，而不只是按讚。",
-      verify: `在 @${conv.last.a.username} 的貼文結尾加入明確提問，連續 10 篇與前 10 篇比較每 100 like 的回覆數。`,
+      verify: `在 @${conv.last.a.username} 的貼文結尾加入明確提問，連續 10 篇與前 10 篇比較每 100 個讚的留言數。`,
       strong: r - 1 >= MIN_EFFECT,
     });
   }
@@ -230,8 +245,9 @@ export function buildConclusions(accounts: CompareAccount[]): Conclusion[] {
     const tradeOff = topMedian < lastMedian;
     out.push({
       id: "frequency",
-      title: tradeOff ? `@${freq.top.a.username} 發得最勤，但單篇表現較低` : `@${freq.top.a.username} 發得最勤，單篇表現也沒有被稀釋`,
-      evidence: `每週約 ${freq.top.v.toFixed(1)} 篇，@${freq.last.a.username} 約 ${freq.last.v.toFixed(1)} 篇（${times(r)}）；中位數 like 分別為 ${topMedian.toLocaleString("zh-TW")} 與 ${lastMedian.toLocaleString("zh-TW")}。`,
+      title: r - 1 < MIN_EFFECT ? "各帳號的發文頻率差不多"
+        : tradeOff ? `@${freq.top.a.username} 發得最勤，但單篇表現較低` : `@${freq.top.a.username} 發得最勤，單篇表現也沒有被稀釋`,
+      evidence: `每週約 ${freq.top.v.toFixed(1)} 篇，@${freq.last.a.username} 約 ${freq.last.v.toFixed(1)} 篇（${times(r)}）；每篇按讚中位數分別為 ${topMedian.toLocaleString("zh-TW")} 與 ${lastMedian.toLocaleString("zh-TW")}。`,
       hypothesis: tradeOff
         ? "高頻發文可能讓單篇觸及被分散，或內容品質較不平均。"
         : "受眾對高頻內容接受度高，頻率可能不是目前的瓶頸。",
@@ -240,25 +256,29 @@ export function buildConclusions(accounts: CompareAccount[]): Conclusion[] {
     });
   }
 
-  // 4. content mix: the leader's best type vs how much the others use it
-  const leader = eng?.top.a ?? accounts[0];
-  const lt = bestType(leader.summary);
-  if (lt) {
-    const others = accounts
-      .filter((a) => a.jobId !== leader.jobId)
-      .map((a) => ({ a, share: typeShares(a.summary).find((t) => t.key === lt.key)?.share ?? 0 }));
-    const lowest = others.sort((x, y) => x.share - y.share)[0];
-    if (lowest) {
-      const gap = lt.share - lowest.share;
-      out.push({
-        id: "mix",
-        title: `「${lt.label}」是 @${leader.username} 的強項`,
-        evidence: `這類貼文在 @${leader.username} 佔 ${Math.round(lt.share * 100)}%，且是該帳號平均互動最高的類型；@${lowest.a.username} 只有 ${Math.round(lowest.share * 100)}% 的貼文屬於此類型。`,
-        hypothesis: "內容格式的差異可能是兩個帳號表現落差的原因之一。",
-        verify: `請 @${lowest.a.username} 將「${lt.label}」的比例提高到 ${Math.min(80, Math.round(lt.share * 100))}% 左右，觀察 2–3 週的互動變化。`,
-        strong: gap >= MIN_EFFECT,
-      });
-    }
+  // 4. content topics: each account's strongest topic (topic labels can differ per account, so describe, don't match)
+  const withTopics = accounts.filter((a) => a.summary.topics?.topics?.length);
+  if (withTopics.length >= 2) {
+    const bests = withTopics.map((a) => ({ a, t: bestTopic(a.summary) }));
+    const found = bests.filter((x) => x.t);
+    const labels = new Set(found.map((x) => x.t!.label));
+    const evidence = bests
+      .map(({ a, t }) => (t ? `@${a.username}：「${t.label}」${t.lift}×（${t.count} 篇，佔 ${Math.round(t.share * 100)}%）` : `@${a.username}：沒有明顯突出的題材`))
+      .join("；");
+    const weakest = bests.find((x) => !x.t) ?? bests[bests.length - 1];
+    const source = found[0];
+    out.push({
+      id: "topics",
+      title: !found.length ? "各帳號的題材表現都差不多"
+        : labels.size === 1 && found.length === withTopics.length ? `「${[...labels][0]}」在各帳號都表現最好`
+        : found.length === 1 ? `「${source.t!.label}」是 @${source.a.username} 最有效的題材` : "各帳號最有效的題材不同",
+      evidence: `${evidence}。倍數＝該題材的互動中位數 ÷ 帳號一般水準，只列 ≥3 篇、高出 10% 以上的題材。`,
+      hypothesis: "題材與受眾需求的契合度，可能是帳號表現差異的原因之一。",
+      verify: source && weakest && weakest.a.jobId !== source.a.jobId
+        ? `請 @${weakest.a.username} 試做「${source.t!.label}」題材 4 篇，2 週後比較每篇互動中位數。`
+        : "維持各帳號的強項題材，並各挑一個新題材小量測試 4 篇。",
+      strong: found.length > 0,
+    });
   }
 
   return out;
@@ -280,7 +300,7 @@ export function comparisonTable(accounts: CompareAccount[]): { columns: string[]
     }))),
     row("最佳貼文類型（≥3 篇）", accounts.map((a) => bestType(a.summary)?.label ?? "")),
     row("最常發文時段", accounts.map((a) => hourLabel(hourProfile(a.summary).peakHour))),
-    row("互動最好時段（≥2 篇）", accounts.map((a) => hourLabel(hourProfile(a.summary).bestHour))),
+    row("互動最好時段（中位數，≥3 篇）", accounts.map((a) => bestTimeLabel(a))),
   ];
   return { columns: cols, rows };
 }

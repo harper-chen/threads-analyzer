@@ -1,8 +1,7 @@
 import Link from "next/link";
 import AccountPicker from "./AccountPicker";
-import { BarChart } from "@/components/charts";
 import {
-  ACCOUNT_COLORS, METRICS, baselineWarnings, bestType, buildConclusions, formatValue, hourLabel, hourProfile,
+  ACCOUNT_COLORS, METRICS, baselineWarnings, bestTimeLabel, bestType, buildConclusions, formatValue, hourLabel, hourProfile,
   spanDays, typeShares, winners, type CompareAccount,
 } from "@/lib/compare";
 import { SOURCE_LABEL, fmtNum } from "@/lib/format";
@@ -76,27 +75,25 @@ export default async function Compare({ searchParams }: { searchParams: Promise<
   const warnings = baselineWarnings(accounts);
   const hours = accounts.map((a) => hourProfile(a.summary));
   const maxHourCount = Math.max(1, ...hours.flatMap((h) => h.counts));
-  const chartMetrics = METRICS.filter((m) => ["per1k", "median_likes", "reply_ratio", "per_week"].includes(m.key))
-    .filter((m) => accounts.filter((a) => m.get(a.summary) !== null).length >= 2);
   const typeKeys = [...new Set(accounts.flatMap((a) => typeShares(a.summary).map((t) => t.key)))];
   // KOL evaluation needs the post texts (commercial-post share, brand keyword fit)
-  const { data: postTexts } = await supabase.from("posts").select("job_id,text").in("job_id", accounts.map((a) => a.jobId));
+  // and median-based posting times need the per-post numbers
+  const { data: postRows } = await supabase
+    .from("posts")
+    .select("job_id,text,published_at,likes,replies,reposts,quotes")
+    .in("job_id", accounts.map((a) => a.jobId));
+  type PostLite = { job_id: string; text: string | null; published_at: string; likes: number; replies: number; reposts: number; quotes: number };
   const textsByJob: Record<string, string[]> = {};
-  for (const p of (postTexts ?? []) as { job_id: string; text: string | null }[]) {
+  for (const p of (postRows ?? []) as PostLite[]) {
     (textsByJob[p.job_id] ??= []).push(p.text ?? "");
   }
+  for (const a of accounts) a.posts = ((postRows ?? []) as PostLite[]).filter((p) => p.job_id === a.jobId);
   const brandKeywords = parseKeywords(brand);
   const kols = kolProfiles(accounts, textsByJob, brandKeywords);
   const pctOrDash = (v: number | null) => (v === null ? "—" : `${Math.round(v * 100)}%`);
   const kolRows: { label: string; hint?: string; cell: (k: (typeof kols)[number]) => string }[] = [
-    { label: "粉絲數", cell: (k) => (k.followers ? fmtNum(k.followers) : "—") },
-    { label: "每千粉絲互動數", hint: "排除帳號大小，看互動效率", cell: (k) => formatValue(k.per1k, "dec") },
-    { label: "中位數 like", hint: "一般貼文的表現，不受爆文影響", cell: (k) => fmtNum(k.medianLikes) },
-    { label: "中位數 reply", cell: (k) => fmtNum(k.medianReplies) },
-    { label: "每 100 like 的回覆數", hint: "越高代表粉絲越願意討論", cell: (k) => formatValue(k.replyRatio, "dec") },
-    { label: "每週發文數", cell: (k) => formatValue(k.perWeek, "dec") },
-    { label: "表現穩定性", hint: "中位數 ÷ 平均 like；越低代表越依賴少數爆文", cell: (k) => (k.stability === null ? "—" : `${stabilityLevel(k.stability)}（${k.stability.toFixed(2)}）`) },
-    { label: "疑似業配貼文比例", hint: "關鍵字初步判斷，需人工確認", cell: (k) => pctOrDash(k.commercial) },
+    { label: "表現穩定性", hint: "每篇按讚中位數 ÷ 平均；越低代表越依賴少數爆文", cell: (k) => (k.stability === null ? "—" : `${stabilityLevel(k.stability)}（${k.stability.toFixed(2)}）`) },
+    { label: "疑似業配貼文比例", hint: "依「業配、贊助、品牌合作、折扣碼」等字詞初判，需人工確認", cell: (k) => pctOrDash(k.commercial) },
     {
       label: "品牌主題契合度",
       hint: brandKeywords.length ? `提到「${brandKeywords.join("、")}」的貼文比例` : "在上方輸入品牌關鍵字即可計算",
@@ -228,23 +225,6 @@ export default async function Compare({ searchParams }: { searchParams: Promise<
             </tbody>
           </table>
         </div>
-        <div className="grid2" style={{ marginTop: 14 }}>
-          {chartMetrics.map((m) => {
-            const vals = accounts.map((a) => m.get(a.summary));
-            return (
-              <div key={m.key} className="card">
-                <BarChart
-                  title={m.label}
-                  labels={labels}
-                  values={vals.map((v) => v ?? 0)}
-                  colors={colors}
-                  highlightMax={false}
-                  format={(v) => formatValue(v, m.format)}
-                />
-              </div>
-            );
-          })}
-        </div>
       </section>
 
       {/* ---------- KOL evaluation ---------- */}
@@ -254,7 +234,7 @@ export default async function Compare({ searchParams }: { searchParams: Promise<
             <div className="eyebrow-label">KOL evaluation</div>
             <h2>KOL 合作評估</h2>
           </div>
-          <p className="muted">把比較的帳號當成 KOL 候選名單，從規模、效率、穩定性與契合度評估</p>
+          <p className="muted">粉絲規模與互動效率見上方「指標比較」；這裡補充合作前要看的穩定性、業配比例與契合度</p>
         </div>
         <form className="kol-form" method="get" action="/compare">
           <input type="hidden" name="ids" value={accounts.map((a) => a.jobId).join(",")} />
@@ -348,21 +328,21 @@ export default async function Compare({ searchParams }: { searchParams: Promise<
         </div>
 
         <div className="card" style={{ marginTop: 14 }}>
-          <h3 style={{ marginTop: 0 }}>發文時段（0–23 時，顏色越深發文越多；★＝平均 like 最高的時段）</h3>
+          <h3 style={{ marginTop: 0 }}>發文時段（0–23 時，顏色越深發文越多）</h3>
           <div className="hour-grid">
             <span />
             {Array.from({ length: 24 }, (_, h) => (
               <span key={h} className="hour-head">{h % 3 === 0 ? h : ""}</span>
             ))}
             {accounts.map((a, i) => (
-              <HourRow key={a.jobId} name={a.username} color={colors[i]} counts={hours[i].counts} best={hours[i].bestHour} max={maxHourCount} />
+              <HourRow key={a.jobId} name={a.username} color={colors[i]} counts={hours[i].counts} max={maxHourCount} />
             ))}
           </div>
           <div className={gridClass} style={{ marginTop: 12 }}>
             {accounts.map((a, i) => (
               <div key={a.jobId} className="small">
                 <b><span className="dot" style={{ background: colors[i] }} />@{a.username}</b>
-                <div className="muted">最常發文 {hourLabel(hours[i].peakHour)}・互動最好 {hourLabel(hours[i].bestHour)}</div>
+                <div className="muted">最常發文 {hourLabel(hours[i].peakHour)}・互動最好 {bestTimeLabel(a)}（中位數，≥3 篇）</div>
               </div>
             ))}
           </div>
@@ -408,7 +388,7 @@ export default async function Compare({ searchParams }: { searchParams: Promise<
   );
 }
 
-function HourRow({ name, color, counts, best, max }: { name: string; color: string; counts: number[]; best: number | null; max: number }) {
+function HourRow({ name, color, counts, max }: { name: string; color: string; counts: number[]; max: number }) {
   return (
     <>
       <span className="hour-name">@{name}</span>
@@ -416,11 +396,9 @@ function HourRow({ name, color, counts, best, max }: { name: string; color: stri
         <span
           key={h}
           className="hour-cell"
-          title={`${String(h).padStart(2, "0")}:00 發文 ${c} 篇${h === best ? "（平均 like 最高）" : ""}`}
+          title={`${String(h).padStart(2, "0")}:00 發文 ${c} 篇`}
           style={{ background: c ? color : "var(--line)", opacity: c ? 0.25 + 0.75 * (c / max) : 0.5 }}
-        >
-          {h === best ? "★" : ""}
-        </span>
+        />
       ))}
     </>
   );

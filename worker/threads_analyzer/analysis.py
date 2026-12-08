@@ -12,12 +12,12 @@ KEYWORD_RELIABLE_N = 5  # fewer posts than this => shown faded as "樣本少"
 
 WEIGHTS = {"likes": 1, "replies": 2, "reposts": 3, "quotes": 3}
 ER_DEFINITIONS = {
-    "views": "加權互動率 = (like + 2×reply + 3×repost + 3×quote) ÷ 曝光數",
-    "followers": "加權互動率 = (like + 2×reply + 3×repost + 3×quote) ÷ 粉絲數（公開資料無曝光數）",
+    "views": "互動率＝（按讚＋2×留言＋3×轉發＋3×引用）÷ 曝光數",
+    "followers": "互動率＝（按讚＋2×留言＋3×轉發＋3×引用）÷ 粉絲數（公開資料沒有曝光數）",
     "median": "相對互動指數 = 加權互動 ÷ 該帳號加權互動中位數（無曝光數與粉絲數；1.0 = 一般水準）",
 }
 LENGTH_BUCKETS = [(0, 30, "≤30 字"), (31, 80, "31–80 字"), (81, 150, "81–150 字"), (151, 10**9, ">150 字")]
-TYPE_LABELS = {"text_only": "純文字", "with_link": "含連結", "with_hashtag": "含 hashtag", "with_mention": "含 mention", "mixed": "混合"}
+TYPE_LABELS = {"text_only": "純文字", "with_link": "含連結", "with_hashtag": "含 hashtag", "with_mention": "含標記（@）", "mixed": "混合"}
 
 
 def weighted(row: dict[str, Any]) -> int:

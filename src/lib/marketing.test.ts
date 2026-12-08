@@ -74,7 +74,7 @@ test("keyword helpers", () => {
   assert.deepEqual(parseKeywords("牙齒, 美白，口腔 牙齒"), ["牙齒", "美白", "口腔"]);
   assert.equal(brandFit(["我的牙齒", "晚餐", "美白心得", "電影"], ["牙齒", "美白"]), 0.5);
   assert.equal(brandFit([], ["牙齒"]), null);
-  assert.equal(commercialShare(["感謝品牌邀約", "日常", "#ad 新品", "晚餐"]), 0.5);
+  assert.equal(commercialShare(["品牌合作分享", "團隊合作很重要", "#ad 新品", "使用體驗心得"]), 0.5);
   assert.equal(fitLevel(0.25), "高");
   assert.equal(fitLevel(0.01), "低");
 });

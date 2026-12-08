@@ -7,6 +7,7 @@ import re
 import time
 import urllib.error
 import urllib.request
+from statistics import median
 from typing import Any
 
 from .analysis import TYPE_LABELS
@@ -39,16 +40,18 @@ def build_observations(summary: dict[str, Any], rows: list[dict[str, Any]]) -> l
     for label, hours in HOUR_BANDS:
         rs = [r for r in rows if r["hour"] in hours]
         if len(rs) >= MIN_N:
-            bands.append((label, len(rs), sum(r["engagement_rate"] for r in rs) / len(rs)))
+            # median, not mean: one viral post must not make its time slot look best
+            bands.append((label, len(rs), median(r["engagement_rate"] for r in rs)))
     if len(bands) >= 2:
         best = max(bands, key=lambda b: b[2])
         worst = min(bands, key=lambda b: b[2])
         most = max(bands, key=lambda b: b[1])
-        strong = _rel(best[2], base) >= MIN_EFFECT
+        med_base = median(r["engagement_rate"] for r in rows)
+        strong = _rel(best[2], med_base) >= MIN_EFFECT
         obs.append({
             "id": "time_band", "strong": strong,
-            "title": f"{best[0]} 發文的互動率最高" if strong else "各時段互動率差異不大（<10%），時段不是主要因素",
-            "evidence": f"{best[0]} 共 {best[1]} 篇，平均互動率比全體 {_pct(best[2], base)}；{worst[0]} 最低（{_pct(worst[2], base)}）。"
+            "title": f"{best[0]} 發文的互動表現最好" if strong else "各時段互動差異不大（<10%），時段不是主要因素",
+            "evidence": f"{best[0]} 共 {best[1]} 篇，互動率中位數比全體 {_pct(best[2], med_base)}；{worst[0]} 最低（{_pct(worst[2], med_base)}）。"
                         f"目前最常發文的時段是 {most[0]}（{most[1]} 篇）。",
             "kind": "observation",
             "hypothesis": "可能與受眾下班後滑手機的習慣有關（推測，需驗證）。",
@@ -80,7 +83,7 @@ def build_observations(summary: dict[str, Any], rows: list[dict[str, Any]]) -> l
             "id": "length", "strong": strong,
             "title": f"{best['label']} 的貼文表現最好" if strong else "篇幅長短對互動影響不大",
             "evidence": f"{best['label']} 共 {best['count']} 篇，平均互動率比全體 {_pct(best['avg_engagement_rate'], base)}；"
-                        f"字數與加權互動的 Spearman 相關係數為 {rho}（{strength}相關）。",
+                        f"字數與互動{strength}相關（相關係數 {rho}）。",
             "kind": "observation",
             "hypothesis": "字數本身未必是原因，可能反映內容深度或主題差異（推測）。",
             "verify": f"把同一主題寫成短版與 {best['label']} 兩種版本輪流發布，比較互動率。",
@@ -157,7 +160,7 @@ def build_observations(summary: dict[str, Any], rows: list[dict[str, Any]]) -> l
         ids = summary["outliers"]["post_ids"]
         obs.append({
             "id": "outliers", "strong": True, "title": f"有 {len(ids)} 篇爆文拉高平均",
-            "evidence": f"平均 like 含爆文為 {ov['avg_likes']}、排除後為 {ov['avg_likes_excl_outliers']}；中位數 {ov['median_likes']} 更能代表一般表現。",
+            "evidence": f"平均按讚含爆文為 {ov['avg_likes']}、不含爆文為 {ov['avg_likes_excl_outliers']}；中位數 {ov['median_likes']} 更能代表一般表現。",
             "kind": "observation",
             "hypothesis": "爆文通常有外部轉發或時事因素（推測）。",
             "verify": "逐篇檢查爆文的轉發來源與發文當天事件，判斷是否可複製。",

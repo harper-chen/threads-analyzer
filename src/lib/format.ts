@@ -19,7 +19,7 @@ export const TYPE_LABEL: Record<string, string> = {
   text_only: "純文字",
   with_link: "含連結",
   with_hashtag: "含 hashtag",
-  with_mention: "含 mention",
+  with_mention: "含標記（@）",
   mixed: "混合",
 };
 
@@ -36,4 +36,17 @@ export function fmtNum(v: number | null | undefined): string {
 export function fmtTime(iso: string | null): string {
   if (!iso) return "—";
   return new Date(iso).toLocaleString("zh-TW", { timeZone: "Asia/Taipei", hour12: false });
+}
+
+/** Plain-language wording for text stored by older reports (English metric names, statistics jargon). */
+export function plainText(text: string): string {
+  return (text ?? "")
+    .replace(/字數與加權互動的 Spearman 相關係數為 (-?[\d.]+)（(.+?)相關）/g, "字數與互動$2相關（相關係數 $1）")
+    .replace(/平均 like 含爆文為/g, "平均按讚含爆文為")
+    .replace(/、排除後為/g, "、不含爆文為")
+    .replace(/含 mention/g, "含標記（@）")
+    .replace(/\blikes?\b/gi, "按讚")
+    .replace(/\breply\b|\breplies\b/gi, "留言")
+    .replace(/\breposts?\b/gi, "轉發")
+    .replace(/\bquotes?\b/gi, "引用");
 }

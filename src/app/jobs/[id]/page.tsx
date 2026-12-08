@@ -3,11 +3,18 @@ import { notFound } from "next/navigation";
 import { BarChart, MatrixChart, ScatterChart } from "@/components/charts";
 import { QUADRANT_LABEL, breakdownFor, contentMatrix } from "@/lib/marketing";
 import { postsPerWeek } from "@/lib/compare";
-import { SOURCE_LABEL, TYPE_LABEL, fmtNum, fmtRate, fmtTime } from "@/lib/format";
+import { bandTakeaway, bestBand, interactions, median, timeBands, weekdayMedians } from "@/lib/timing";
+import { SOURCE_LABEL, TYPE_LABEL, fmtNum, fmtRate, fmtTime, plainText } from "@/lib/format";
 import { createClient } from "@/lib/supabase/server";
 import type { AnalysisJob, AnalysisResult, PostRow } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
+
+const ER_DEFINITION: Record<string, string> = {
+  views: "互動率＝（按讚＋2×留言＋3×轉發＋3×引用）÷ 曝光數",
+  followers: "互動率＝（按讚＋2×留言＋3×轉發＋3×引用）÷ 粉絲數（公開資料沒有曝光數）",
+  median: "相對互動指數＝每篇加權互動 ÷ 帳號一般水準（1.0＝一般）",
+};
 
 const BASIS_HINT: Record<string, string> = {
   views: "以曝光數計算",
@@ -17,13 +24,13 @@ const BASIS_HINT: Record<string, string> = {
 
 const SECTIONS = [
   ["overview", "總覽"],
+  ["recs", "策略建議"],
   ["top", "Top 貼文"],
   ["breakdown", "爆文拆解"],
   ["content", "內容主題"],
   ["matrix", "內容投資矩陣"],
   ["charts", "圖表"],
   ["insights", "策略觀察"],
-  ["recs", "策略建議"],
 ] as const;
 
 export default async function JobReport({ params }: { params: Promise<{ id: string }> }) {
@@ -62,16 +69,41 @@ export default async function JobReport({ params }: { params: Promise<{ id: stri
   const isLLM = result.recommendation_source === "llm";
   const matrix = contentMatrix(s.topics?.topics);
   const breakdownPosts = (s.top_posts ?? []).slice(0, 3);
+  const tz = s.timezone || "Asia/Taipei";
+  const bands = timeBands(rows, tz);
+  const weekdays = weekdayMedians(rows, tz);
+  const typeMedians = Object.keys(TYPE_LABEL)
+    .map((key) => {
+      const vals = rows.filter((r) => r.post_type === key).map((r) => interactions(r));
+      return { label: TYPE_LABEL[key], count: vals.length, median: median(vals) };
+    })
+    .filter((t) => t.count > 0);
+  // Older reports picked the "best time" by mean engagement, which one viral post can hijack.
+  // Re-derive it from the posts (median, ≥3 posts) so every section of the page agrees.
+  const best = bestBand(bands);
+  const observations = s.observations
+    .map((o) => ({ ...o, title: plainText(o.title), evidence: plainText(o.evidence), hypothesis: plainText(o.hypothesis), verify: plainText(o.verify) }))
+    .map((o) =>
+      o.id === "time_band"
+        ? { ...o, strong: best !== null, title: best ? `${best.label} 發文的互動表現最好` : "各時段互動差異不大（<10%），時段不是主要因素", evidence: bandTakeaway(bands) }
+        : o,
+    );
+  const recommendations = result.recommendations.map((r) => ({ ...r, title: plainText(r.title), rationale: plainText(r.rationale), verify: plainText(r.verify) })).flatMap((r) => {
+    if (result.recommendation_source !== "llm" && r.title.startsWith("把主要內容集中在")) {
+      return best ? [{ ...r, title: `把主要內容集中在 ${best.label} 發布` }] : [];
+    }
+    return [r];
+  });
 
   const primaryKpis = [
     { icon: "📝", label: "貼文數", value: fmtNum(ov.post_count), hint: `${ov.date_from} ~ ${ov.date_to}` },
-    { icon: "❤️", label: "平均 like", value: fmtNum(ov.avg_likes), hint: `中位數 ${fmtNum(ov.median_likes)}` },
-    { icon: "💬", label: "平均 reply", value: fmtNum(ov.avg_replies), hint: `中位數 ${fmtNum(ov.median_replies)}` },
+    { icon: "❤️", label: "平均按讚", value: fmtNum(ov.avg_likes), hint: `中位數 ${fmtNum(ov.median_likes)}` },
+    { icon: "💬", label: "平均留言", value: fmtNum(ov.avg_replies), hint: `中位數 ${fmtNum(ov.median_replies)}` },
     { icon: "📈", label: "平均互動率", value: rate(ov.avg_engagement_rate), hint: BASIS_HINT[ov.engagement_basis] },
   ];
   const secondaryKpis = [
-    { label: "平均 repost", value: fmtNum(ov.avg_reposts) },
-    { label: "平均 quote", value: fmtNum(ov.avg_quotes) },
+    { label: "平均轉發", value: fmtNum(ov.avg_reposts) },
+    { label: "平均引用", value: fmtNum(ov.avg_quotes) },
     { label: "平均曝光", value: ov.avg_views ? fmtNum(ov.avg_views) : "公開資料無" },
     { label: "每週發文數", value: `${postsPerWeek(s).toFixed(1)} 篇` },
   ];
@@ -127,7 +159,7 @@ export default async function JobReport({ params }: { params: Promise<{ id: stri
       <section id="overview" className="section">
         <div className="section-head">
           <h2>總覽指標</h2>
-          <p className="muted">{ov.engagement_definition}</p>
+          <p className="muted">{ER_DEFINITION[ov.engagement_basis] ?? ov.engagement_definition}</p>
         </div>
         <div className="grid4">
           {primaryKpis.map((k) => (
@@ -148,6 +180,36 @@ export default async function JobReport({ params }: { params: Promise<{ id: stri
         </div>
       </section>
 
+      {/* ---------- recommendations ---------- */}
+      <section id="recs" className="section">
+        <div className="section-head">
+          <h2>策略建議：下一步該做什麼</h2>
+          <span className={`badge ${isLLM ? "running" : ""}`}>{isLLM ? "✨ LLM 產生" : "規則式產生"}</span>
+        </div>
+        {recommendations.length === 0 && (
+          <div className="callout info"><span>ℹ️</span><div>目前資料不足以產生可靠的策略建議；建議累積更多貼文，或改用官方 API 取得完整資料後再分析。</div></div>
+        )}
+        <div className="grid2">
+          {recommendations.map((r) => (
+            <article key={r.title} className="card rec">
+              <span className={`prio ${r.priority}`}>{r.priority}</span>
+              <div>
+                <h3>{r.title}</h3>
+                <details style={{ marginTop: 2 }}>
+                  <summary>數據依據與驗證方法</summary>
+                  <p className="small" style={{ color: "var(--ink-2)" }}><span className="tag obs">依據</span>{r.rationale}</p>
+                  <p className="small" style={{ color: "var(--ink-2)" }}><span className="tag verify">驗證</span>{r.verify}</p>
+                </details>
+                <div className="meta">
+                  <span className="chip">🗓 {r.timeline}</span>
+                  {r.kind && <span className="chip">{r.kind}</span>}
+                </div>
+              </div>
+            </article>
+          ))}
+        </div>
+      </section>
+
       {/* ---------- top posts ---------- */}
       <section id="top" className="section">
         <div className="section-head">
@@ -160,9 +222,9 @@ export default async function JobReport({ params }: { params: Promise<{ id: stri
               <tr>
                 <th style={{ width: 48 }}>#</th>
                 <th>內容</th>
-                <th className="num">like</th>
-                <th className="num">reply</th>
-                <th className="num">repost</th>
+                <th className="num">按讚</th>
+                <th className="num">留言</th>
+                <th className="num">轉發</th>
                 <th className="num">互動率</th>
               </tr>
             </thead>
@@ -324,30 +386,42 @@ export default async function JobReport({ params }: { params: Promise<{ id: stri
       <section id="charts" className="section">
         <div className="section-head">
           <h2>圖表</h2>
-          <p className="muted">深色長條＝最高值；滑鼠移到圖上可看數值</p>
+          <p className="muted">都用每篇互動「中位數」，不受單篇爆文影響</p>
         </div>
         <div className="grid2">
           <div className="card">
-            <BarChart
-              title="星期別平均互動率"
-              labels={s.time.by_weekday.map((b) => b.label)}
-              values={s.time.by_weekday.map((b) => b.avg_engagement_rate ?? 0)}
-              format={rate}
-            />
+            <h3 style={{ marginTop: 0 }}>發文時段表現</h3>
+            <table className="band-table">
+              <thead>
+                <tr><th>時段</th><th className="num">篇數</th><th className="num">每篇互動中位數</th><th>判斷</th></tr>
+              </thead>
+              <tbody>
+                {bands.map((b) => (
+                  <tr key={b.label} className={b.verdict === "樣本不足" || b.verdict === "沒有發文" ? "faint" : ""}>
+                    <td>{b.label}</td>
+                    <td className="num">{b.count}</td>
+                    <td className="num">{b.median === null ? "—" : fmtNum(Math.round(b.median))}</td>
+                    <td><span className={`verdict ${b.verdict === "值得優先測試" ? "up" : b.verdict === "偏低" ? "down" : ""}`}>{b.verdict}</span></td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            <p className="takeaway">💡 {bandTakeaway(bands)}</p>
           </div>
           <div className="card">
             <BarChart
-              title="發文時段分布（篇數）"
-              labels={s.time.by_hour.map((b) => b.label)}
-              values={s.time.by_hour.map((b) => b.count)}
-              format={(v) => String(Math.round(v))}
+              title="星期別每篇互動中位數"
+              labels={weekdays.map((w) => `${w.label}(${w.count})`)}
+              values={weekdays.map((w) => w.median ?? 0)}
+              format={(v) => fmtNum(Math.round(v))}
             />
+            <p className="muted small" style={{ margin: 0 }}>括號內為篇數；互動＝按讚＋留言＋轉發＋引用，用中位數避免單篇爆文影響。</p>
           </div>
           <div className="card">
             <ScatterChart
               title="文字長度 vs 互動數"
               xLabel="字數"
-              yLabel="like + reply + repost"
+              yLabel="按讚＋留言＋轉發"
               points={rows.map((r) => ({
                 x: r.char_count,
                 y: r.likes + r.replies + r.reposts,
@@ -358,11 +432,12 @@ export default async function JobReport({ params }: { params: Promise<{ id: stri
           </div>
           <div className="card">
             <BarChart
-              title="貼文類型平均互動率"
-              labels={s.post_types.map((t) => `${TYPE_LABEL[String(t.key)]}(${t.count})`)}
-              values={s.post_types.map((t) => t.avg_engagement_rate ?? 0)}
-              format={rate}
+              title="貼文類型每篇互動中位數"
+              labels={typeMedians.map((t) => `${t.label}(${t.count})`)}
+              values={typeMedians.map((t) => t.median ?? 0)}
+              format={(v) => fmtNum(Math.round(v))}
             />
+            <p className="muted small" style={{ margin: 0 }}>括號內為篇數；少於 3 篇的類型差異僅供參考。</p>
           </div>
         </div>
       </section>
@@ -373,11 +448,11 @@ export default async function JobReport({ params }: { params: Promise<{ id: stri
           <h2>內容策略觀察</h2>
           <p className="muted">灰色卡片＝差異不明顯（&lt;10%），僅供參考</p>
         </div>
-        {s.observations.length === 0 && (
+        {observations.length === 0 && (
           <div className="callout info"><span>ℹ️</span><div>貼文數太少，各分組都不到 3 篇，無法產生有統計意義的觀察。</div></div>
         )}
         <div className="grid2">
-          {s.observations.map((o, i) => (
+          {observations.map((o, i) => (
             <article key={o.id} className={`card insight ${o.strong === false ? "weak" : ""}`}>
               <div className="row" style={{ alignItems: "flex-start", flexWrap: "nowrap" }}>
                 <span className="num">{i + 1}</span>
@@ -389,36 +464,6 @@ export default async function JobReport({ params }: { params: Promise<{ id: stri
                 <p style={{ marginTop: 8 }}><span className="tag guess">推測</span>{o.hypothesis}</p>
                 <p style={{ marginTop: 6 }}><span className="tag verify">驗證</span>{o.verify}</p>
               </details>
-            </article>
-          ))}
-        </div>
-      </section>
-
-      {/* ---------- recommendations ---------- */}
-      <section id="recs" className="section">
-        <div className="section-head">
-          <h2>策略建議</h2>
-          <span className={`badge ${isLLM ? "running" : ""}`}>{isLLM ? "✨ LLM 產生" : "規則式產生"}</span>
-        </div>
-        {result.recommendations.length === 0 && (
-          <div className="callout info"><span>ℹ️</span><div>目前資料不足以產生可靠的策略建議；建議累積更多貼文，或改用官方 API 取得完整資料後再分析。</div></div>
-        )}
-        <div className="grid2">
-          {result.recommendations.map((r) => (
-            <article key={r.title} className="card rec">
-              <span className={`prio ${r.priority}`}>{r.priority}</span>
-              <div>
-                <h3>{r.title}</h3>
-                <details style={{ marginTop: 2 }}>
-                  <summary>數據依據與驗證方法</summary>
-                  <p className="small" style={{ color: "var(--ink-2)" }}><span className="tag obs">依據</span>{r.rationale}</p>
-                  <p className="small" style={{ color: "var(--ink-2)" }}><span className="tag verify">驗證</span>{r.verify}</p>
-                </details>
-                <div className="meta">
-                  <span className="chip">🗓 {r.timeline}</span>
-                  {r.kind && <span className="chip">{r.kind}</span>}
-                </div>
-              </div>
             </article>
           ))}
         </div>

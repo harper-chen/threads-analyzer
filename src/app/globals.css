@@ -287,3 +287,9 @@ button:disabled { opacity: 0.45; cursor: not-allowed; box-shadow: none; }
 .kol-form { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-bottom: 14px; }
 .kol-form input[type="text"] { flex: 1 1 260px; }
 .kol-verdict { font-size: 13.5px; color: var(--ink-2); line-height: 1.6; margin: 8px 0 0; }
+.band-table { width: 100%; font-size: 14px; }
+.band-table th, .band-table td { padding: 8px 10px; }
+.band-table tr.faint td { opacity: 0.55; }
+.verdict { font-size: 12px; font-weight: 600; padding: 2px 8px; border-radius: 6px; background: #f3f4f6; color: var(--ink-2); white-space: nowrap; }
+.verdict.up { background: var(--good-bg); color: var(--good); }
+.verdict.down { background: var(--bad-bg); color: var(--bad); }

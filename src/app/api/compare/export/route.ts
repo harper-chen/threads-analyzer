@@ -2,6 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { comparisonTable, type CompareAccount } from "@/lib/compare";
 import { toCsv } from "@/lib/csv";
 import { createClient } from "@/lib/supabase/server";
+import type { TimedPost } from "@/lib/timing";
 import type { Summary } from "@/lib/types";
 
 export async function GET(request: NextRequest) {
@@ -24,6 +25,13 @@ export async function GET(request: NextRequest) {
     return job && res ? [{ jobId: id, username: job.username, source: job.data_source, summary: res.summary as Summary }] : [];
   });
   if (accounts.length < 2) return NextResponse.json({ error: "找不到足夠的已完成任務" }, { status: 404 });
+
+  // per-post numbers for the median-based "best posting time" row
+  const { data: posts } = await supabase
+    .from("posts")
+    .select("job_id,published_at,likes,replies,reposts,quotes")
+    .in("job_id", accounts.map((a) => a.jobId));
+  for (const a of accounts) a.posts = ((posts ?? []) as (TimedPost & { job_id: string })[]).filter((p) => p.job_id === a.jobId);
 
   const { columns, rows } = comparisonTable(accounts);
   const name = `threads_compare_${accounts.map((a) => a.username).join("_")}_${new Date().toISOString().slice(0, 10)}`;

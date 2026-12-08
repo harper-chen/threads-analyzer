@@ -57,7 +57,6 @@ test("content strategy helpers", () => {
   assert.equal(bestType(s)?.label, "純文字");
   const h = hourProfile(s);
   assert.equal(h.peakHour, 21);
-  assert.equal(h.bestHour, 21);
   assert.equal(h.counts.reduce((a, b) => a + b, 0), 8);
 });
 
@@ -66,10 +65,10 @@ test("conclusions name the leader with evidence", () => {
   const b = acc("beta", summary({ follower_count: 50_000, types: [bucket("text_only", "純文字", 5, 0.01), bucket("with_link", "含連結", 45, 0.02)] }));
   const c = buildConclusions([a, b]);
   const ids = c.map((x) => x.id);
-  assert.deepEqual(ids, ["per1k", "conversation", "frequency", "mix"]);
+  assert.deepEqual(ids, ["per1k", "conversation", "frequency"]);
   assert.match(c[0].title, /@alpha/);
   assert.ok(c[0].strong);
-  assert.match(c[3].evidence, /@beta 只有 10%/);
+  assert.equal(c[2].title, "各帳號的發文頻率差不多");
   assert.ok(c.every((x) => x.evidence && x.hypothesis && x.verify));
 });
 
@@ -77,4 +76,16 @@ test("comparison table has one column per account", () => {
   const t = comparisonTable([acc("a", summary({})), acc("b", summary({}))]);
   assert.deepEqual(t.columns, ["指標", "@a", "@b"]);
   assert.equal(t.rows[0]["@a"], 50);
+});
+
+test("topic conclusion names each account's strongest topic", () => {
+  const t = (label: string, lift: number, count = 5) =>
+    ({ label, lift, count, share: 0.2, reliable: count >= 3, median_interactions: 1, avg_interactions: 1 });
+  const a = acc("alpha", { ...summary({}), topics: { source: "llm", summary: "", topics: [t("知識分享", 1.8), t("產品介紹", 0.6)] } });
+  const b = acc("beta", { ...summary({}), topics: { source: "llm", summary: "", topics: [t("生活", 1.05), t("優惠", 2, 2)] } });
+  const c = buildConclusions([a, b]).find((x) => x.id === "topics");
+  assert.ok(c);
+  assert.equal(c.title, "「知識分享」是 @alpha 最有效的題材");
+  assert.match(c.evidence, /@beta：沒有明顯突出的題材/);
+  assert.match(c.verify, /@beta 試做「知識分享」/);
 });

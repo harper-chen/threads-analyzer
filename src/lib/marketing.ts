@@ -210,7 +210,8 @@ export function breakdownFor(post: TopPost, llmItems: LlmBreakdownItem[] | undef
 // ---------------------------------------------------------------------------
 // 3. KOL evaluation (multi-account)
 // ---------------------------------------------------------------------------
-const COMMERCIAL = ["合作", "業配", "贊助", "折扣碼", "優惠碼", "團購", "#ad", "#sponsored", "廣告", "邀約", "體驗", "公關品", "感謝品牌"];
+// Only explicit sponsorship wording: everyday words like 「團隊合作」「使用體驗」 must not count.
+const COMMERCIAL = ["業配", "贊助", "工商", "品牌合作", "合作邀約", "合作款", "聯名合作", "折扣碼", "優惠碼", "專屬碼", "團購", "#ad", "#sponsored", "#合作", "#業配", "公關品", "本篇為合作"];
 
 export function parseKeywords(raw: string | undefined | null): string[] {
   return [...new Set((raw ?? "").split(/[,，、\s]+/).map((w) => w.trim()).filter(Boolean))].slice(0, 20);
