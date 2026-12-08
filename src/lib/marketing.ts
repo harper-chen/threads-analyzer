@@ -38,6 +38,13 @@ export interface ContentMatrix {
 
 type TopicStat = NonNullable<Summary["topics"]>["topics"][number];
 
+/** Keyword fallback that left most posts unclassified: topic-level claims would be misleading. */
+export function topicsUnreliable(topics: Summary["topics"] | undefined | null): boolean {
+  if (!topics?.topics?.length) return false;
+  const other = topics.topics.filter((t) => t.label === OTHER).reduce((n, t) => n + t.share, 0);
+  return other >= 0.5;
+}
+
 export function quadrantOf(share: number, lift: number, avgShare: number): Quadrant {
   if (lift >= UP) return share < avgShare ? "grow" : "core";
   if (lift <= DOWN) return share >= avgShare ? "review" : "low";

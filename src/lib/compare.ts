@@ -1,6 +1,7 @@
 // Pure helpers for the multi-account comparison page (unit-tested in compare.test.ts).
 import { TYPE_LABEL } from "./format.ts";
 import { bestBand, timeBands, type TimedPost } from "./timing.ts";
+import { topicsUnreliable } from "./marketing.ts";
 import type { Summary } from "./types";
 
 export interface CompareAccount {
@@ -136,6 +137,7 @@ type TopicStat = NonNullable<Summary["topics"]>["topics"][number];
 
 /** The account's best-performing named topic (≥3 posts, ≥10% above usual). */
 export function bestTopic(s: Summary): TopicStat | null {
+  if (topicsUnreliable(s.topics)) return null;
   const ts = (s.topics?.topics ?? []).filter((t) => t.label !== "其他" && t.reliable && t.lift >= 1 + MIN_EFFECT);
   return [...ts].sort((a, b) => b.lift - a.lift)[0] ?? null;
 }
@@ -283,7 +285,7 @@ export function buildConclusions(accounts: CompareAccount[]): Conclusion[] {
   }
 
   // 4. content topics: each account's strongest topic (topic labels can differ per account, so describe, don't match)
-  const withTopics = accounts.filter((a) => a.summary.topics?.topics?.length);
+  const withTopics = accounts.filter((a) => a.summary.topics?.topics?.length && !topicsUnreliable(a.summary.topics));
   if (withTopics.length >= 2) {
     const bests = withTopics.map((a) => ({ a, t: bestTopic(a.summary) }));
     const found = bests.filter((x) => x.t);

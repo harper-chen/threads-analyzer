@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { BarChart, MatrixChart, ScatterChart } from "@/components/charts";
-import { QUADRANT_LABEL, breakdownFor, contentMatrix } from "@/lib/marketing";
+import { QUADRANT_LABEL, breakdownFor, contentMatrix, topicsUnreliable } from "@/lib/marketing";
 import { postsPerWeek } from "@/lib/compare";
 import { bandTakeaway, bestBand, interactions, median, timeBands, weekdayMedians } from "@/lib/timing";
 import { SOURCE_LABEL, TYPE_LABEL, fmtNum, fmtRate, fmtTime, plainText } from "@/lib/format";
@@ -74,7 +74,9 @@ export default async function JobReport({ params }: { params: Promise<{ id: stri
   const rows = (posts ?? []) as PostRow[];
   const warnings = (job.warnings ?? []).filter((w) => !(s.meta.is_mock && w.startsWith("使用 mock")));
   const isLLM = result.recommendation_source === "llm";
-  const matrix = contentMatrix(s.topics?.topics);
+  const weakTopics = topicsUnreliable(s.topics);
+  const otherPct = Math.round((s.topics?.topics ?? []).filter((t) => t.label === "其他").reduce((n, t) => n + t.share, 0) * 100);
+  const matrix = weakTopics ? null : contentMatrix(s.topics?.topics);
   const breakdownPosts = (s.top_posts ?? []).slice(0, 3);
   const tz = s.timezone || "Asia/Taipei";
   const bands = timeBands(rows, tz);
@@ -111,7 +113,7 @@ export default async function JobReport({ params }: { params: Promise<{ id: stri
   const qNo = rows.filter((r) => !/[?？]/.test(r.text ?? "")).map((r) => r.replies);
   const qObs = qYes.length >= 3 && qNo.length >= 3 ? (() => {
     const a = median(qYes) ?? 0, b = median(qNo) ?? 0;
-    const strong = b > 0 ? a / b >= 1.1 : a > 0;
+    const strong = b > 0 ? a / b >= 1.1 && a - b >= 2 : a >= 2;
     return {
       strong,
       title: strong ? "帶問句的貼文留言數較多" : a < b * 0.9 ? "帶問句沒有帶來更多留言" : "帶不帶問句，留言數差不多",
@@ -129,12 +131,13 @@ export default async function JobReport({ params }: { params: Promise<{ id: stri
     const strong = lift >= 1.1;
     return {
       strong,
+      label: best.label,
       title: strong ? `${best.label}的貼文表現最好` : "篇幅長短對互動影響不大",
       evidence: `${best.label} 共 ${best.n} 篇，每篇互動中位數 ${fmtNum(Math.round(best.med ?? 0))}，是帳號一般水準的 ${lift.toFixed(2)}×；${corrLabel(s.length.spearman_char_vs_interactions)}。`,
     };
   })() : null;
   const observations = s.observations
-    .filter((o) => o.id !== "keywords" && (o.id !== "post_type" || typeObs !== null))
+    .filter((o) => o.id !== "keywords" && (o.id !== "post_type" || typeObs !== null) && !(o.id === "topics" && weakTopics))
     .map((o) => (o.id === "post_type" && typeObs ? { ...o, ...typeObs } : o))
     .map((o) => (o.id === "questions" && qObs ? { ...o, ...qObs } : o.id === "length" && lenObs ? { ...o, ...lenObs } : o))
     .map((o) => ({ ...o, title: plainText(o.title), evidence: plainText(o.evidence), hypothesis: plainText(o.hypothesis), verify: plainText(o.verify) }))
@@ -156,8 +159,18 @@ export default async function JobReport({ params }: { params: Promise<{ id: stri
         : o,
     );
   const recommendations = result.recommendations.map((r) => ({ ...r, title: plainText(r.title), rationale: plainText(r.rationale), verify: plainText(r.verify) })).flatMap((r) => {
+    // rule-based advice is rebuilt from the same median-based observations shown on this page
     if (result.recommendation_source !== "llm" && r.title.startsWith("把主要內容集中在")) {
-      return best ? [{ ...r, title: `把主要內容集中在 ${best.label} 發布` }] : [];
+      return best ? [{ ...r, title: `把主要內容集中在 ${best.label} 發布`, rationale: bandTakeaway(bands) }] : [];
+    }
+    if (result.recommendation_source !== "llm" && r.title.startsWith("每篇結尾加一個")) {
+      return qObs && !qObs.strong ? [] : qObs ? [{ ...r, rationale: qObs.evidence }] : [r];
+    }
+    if (result.recommendation_source !== "llm" && /^以 .+ 作為預設篇幅$/.test(r.title)) {
+      return lenObs && !lenObs.strong ? [] : lenObs ? [{ ...r, title: `以 ${lenObs.label} 作為預設篇幅`, rationale: lenObs.evidence }] : [r];
+    }
+    if (result.recommendation_source !== "llm" && r.title.startsWith("提高「") && weakTopics) {
+      return [];
     }
     return [r];
   });
@@ -384,7 +397,7 @@ export default async function JobReport({ params }: { params: Promise<{ id: stri
                     faint: !t.reliable || t.label === "其他", hint: t.example?.text,
                   }))}
                 />
-                <p className="takeaway">💡 {s.topics.summary}</p>
+                <p className="takeaway">💡 {weakTopics ? `關鍵字比對有 ${otherPct}% 的貼文無法歸類，主題結論僅供參考；AI 分類恢復後重新分析會更準確。` : s.topics.summary}</p>
               </>
             ) : (
               <p className="muted">此報告產生於主題分析上線前，請按「重跑」以取得主題分析。</p>
@@ -444,7 +457,11 @@ export default async function JobReport({ params }: { params: Promise<{ id: stri
         ) : (
           <div className="callout info">
             <span>ℹ️</span>
-            <div>{s.topics?.topics?.length ? "可比較的內容主題不足 2 個，暫時無法畫出矩陣。" : "此報告產生於主題分析上線前，請按「重跑」以取得內容投資矩陣。"}</div>
+            <div>
+              {weakTopics
+                ? `這次 AI 主題分類沒有成功（AI 服務暫時忙碌，改用關鍵字比對），有 ${otherPct}% 的貼文無法歸類，矩陣暫不顯示以免誤導。稍後重新分析即可。`
+                : s.topics?.topics?.length ? "可比較的內容主題不足 2 個，暫時無法畫出矩陣。" : "此報告產生於主題分析上線前，請按「重跑」以取得內容投資矩陣。"}
+            </div>
           </div>
         )}
       </section>

@@ -102,3 +102,11 @@ test("KOL profiles describe size vs efficiency trade-offs", () => {
   assert.equal(big.commercial, 0.5);
   assert.ok(Math.abs((stability(accs[0].summary) ?? 0) - 600 / 680) < 1e-9);
 });
+
+test("topic claims are suppressed when most posts are unclassified", async () => {
+  const { topicsUnreliable } = await import("./marketing.ts");
+  const t = (label: string, share: number) => ({ label, share, count: 1, lift: 1, reliable: true, median_interactions: 1, avg_interactions: 1 });
+  assert.equal(topicsUnreliable({ source: "rule_based", summary: "", topics: [t("娛樂", 0.11), t("其他", 0.75)] }), true);
+  assert.equal(topicsUnreliable({ source: "llm", summary: "", topics: [t("A", 0.8), t("其他", 0.2)] }), false);
+  assert.equal(contentMatrix([t("A", 0.5), t("B", 0.5)])?.points.length, 2);
+});

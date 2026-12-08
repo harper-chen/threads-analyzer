@@ -10,7 +10,7 @@ import urllib.request
 from statistics import median
 from typing import Any
 
-from .analysis import TYPE_LABELS
+from .analysis import LENGTH_BUCKETS, TYPE_LABELS
 from .config import Settings
 
 log = logging.getLogger("insights")
@@ -28,6 +28,13 @@ def _pct(a: float, b: float) -> str:
     if not b:
         return "—"
     return f"{(a / b - 1) * 100:+.0f}%"
+
+
+def _length_label(n: int) -> str:
+    for lo, hi, label in LENGTH_BUCKETS:
+        if lo <= n <= hi:
+            return label
+    return LENGTH_BUCKETS[-1][2]
 
 
 def build_observations(summary: dict[str, Any], rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
@@ -62,10 +69,14 @@ def build_observations(summary: dict[str, Any], rows: list[dict[str, Any]]) -> l
     # 2. questions -> replies
     q = summary["questions"]
     if q["with_question"]["count"] >= MIN_N and q["without_question"]["count"] >= MIN_N:
-        a, b = q["with_question"]["avg_replies"], q["without_question"]["avg_replies"]
+        # medians: one giveaway post with hundreds of replies must not decide this
+        a = median(r["replies"] for r in rows if r["has_question"])
+        b = median(r["replies"] for r in rows if not r["has_question"])
+        strong = (a >= b * (1 + MIN_EFFECT) and a - b >= 2) if b else a >= 2
         obs.append({
-            "id": "questions", "strong": _rel(a, b) >= MIN_EFFECT, "title": "結尾帶問句的貼文回覆數明顯較多" if a > b else "帶問句沒有帶來更多回覆",
-            "evidence": f"含問句 {q['with_question']['count']} 篇平均 {a} 則回覆，未含問句 {q['without_question']['count']} 篇平均 {b} 則（{_pct(a, b)}）。",
+            "id": "questions", "strong": strong,
+            "title": "帶問句的貼文留言數較多" if strong else ("帶問句沒有帶來更多留言" if a < b else "帶不帶問句，留言數差不多"),
+            "evidence": f"每篇留言中位數：含問句 {q['with_question']['count']} 篇 {a:g} 則，未含問句 {q['without_question']['count']} 篇 {b:g} 則。",
             "kind": "observation",
             "hypothesis": "明確邀請讀者表態，降低留言門檻（推測）。",
             "verify": "同主題貼文隨機一半加入開放式問句，追蹤 2 週回覆數與回覆率。",
@@ -75,14 +86,18 @@ def build_observations(summary: dict[str, Any], rows: list[dict[str, Any]]) -> l
     # 3. length
     buckets = [bk for bk in summary["length"]["by_bucket"] if bk["count"] >= MIN_N]
     if len(buckets) >= 2:
-        best = max(buckets, key=lambda bk: bk["avg_engagement_rate"])
         rho = summary["length"]["spearman_char_vs_interactions"]
+        med_all = median(r["interactions"] for r in rows) or 1e-9
+        for bk in buckets:
+            vals = [r["interactions"] for r in rows if _length_label(r["char_count"]) == bk["label"]]
+            bk["_median"] = median(vals) if vals else 0
+        best = max(buckets, key=lambda bk: bk["_median"])
         strength = "幾乎沒有" if rho is None or abs(rho) < 0.1 else ("弱" if abs(rho) < 0.3 else ("中等" if abs(rho) < 0.5 else "強"))
-        strong = _rel(best["avg_engagement_rate"], base) >= MIN_EFFECT
+        strong = _rel(best["_median"], med_all) >= MIN_EFFECT
         obs.append({
             "id": "length", "strong": strong,
             "title": f"{best['label']} 的貼文表現最好" if strong else "篇幅長短對互動影響不大",
-            "evidence": f"{best['label']} 共 {best['count']} 篇，平均互動率比全體 {_pct(best['avg_engagement_rate'], base)}；"
+            "evidence": f"{best['label']} 共 {best['count']} 篇，每篇互動中位數 {best['_median']:g}，比全體 {_pct(best['_median'], med_all)}；"
                         f"字數與互動{strength}相關（相關係數 {rho}）。",
             "kind": "observation",
             "hypothesis": "字數本身未必是原因，可能反映內容深度或主題差異（推測）。",
@@ -111,8 +126,10 @@ def build_observations(summary: dict[str, Any], rows: list[dict[str, Any]]) -> l
         })
 
     # 6. content topics (median interactions, robust to viral posts)
-    topics = [t for t in (summary.get("topics") or {}).get("topics", []) if t["label"] != "其他" and t["count"] >= MIN_N]
-    if len(topics) >= 2:
+    all_topics = (summary.get("topics") or {}).get("topics", [])
+    other_share = sum(t["share"] for t in all_topics if t["label"] == "其他")
+    topics = [t for t in all_topics if t["label"] != "其他" and t["count"] >= MIN_N]
+    if len(topics) >= 2 and other_share < 0.5:  # mostly unclassified -> no topic claims
         best = max(topics, key=lambda t: t["lift"])
         most = max(topics, key=lambda t: t["count"])
         strong = best["lift"] >= 1 + MIN_EFFECT
