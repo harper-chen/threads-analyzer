@@ -124,6 +124,17 @@ export function firstSentence(text: string): string {
   return (m ? m[0] : t).slice(0, 40);
 }
 
+/** Blank out the replaceable specifics of a sentence (numbers, "不會X也能Y" contrasts, quoted names). */
+export function blankOut(sentence: string): string {
+  let t = sentence.trim().replace(/[@#]\S+/gu, "").trim();
+  t = t.replace(/\d+(\.\d+)?/g, "＿");
+  t = t.replace(/[一二三四五六七八九十兩]+(?=\s*(個|種|招|件|步|點|份|天|年|次|款|樣|週|分鐘|小時))/g, "＿");
+  t = t.replace(/^不(會|用|需要|必)(.+?)也(能|可以|會)(.+?)([。！!？?]?)$/u, "不$1＿＿＿也$3＿＿＿$5");
+  t = t.replace(/^你是不是也(.+?)([？?])/u, "你是不是也＿＿＿$2");
+  t = t.replace(/[「『][^」』]+[」』]/gu, "「＿＿＿」");
+  return t;
+}
+
 export function ruleBreakdown(post: Pick<TopPost, "text" | "post_type">): PostBreakdown {
   const text = (post.text || "").trim();
   const opening = firstSentence(text);
@@ -134,8 +145,10 @@ export function ruleBreakdown(post: Pick<TopPost, "text" | "post_type">): PostBr
   const endsWithQuestion = /[?？]$/.test(tail) || (lines.length > 1 && /[?？]/.test(lines[lines.length - 1]));
 
   let hook: string;
-  let hookKind: "question" | "number" | "news" | "dialogue" | "emotion" | "statement";
-  if (/[?？]/.test(opening) || has(opening, ["是不是", "有沒有", "你也", "妳也"])) {
+  let hookKind: "question" | "number" | "news" | "dialogue" | "emotion" | "statement" | "contrast";
+  if (/^不(會|用|需要|必).+也(能|可以|會)/u.test(opening)) {
+    hookKind = "contrast"; hook = "反差開場：打破「一定要先會什麼」的門檻，讓讀者覺得自己也做得到。";
+  } else if (/[?？]/.test(opening) || has(opening, ["是不是", "有沒有", "你也", "妳也"])) {
     hookKind = "question"; hook = "提問開場：用讀者常見的經驗或困擾發問，引發共鳴。";
   } else if (/\d|[一二三四五六七八九十兩]\s*(個|種|招|件|步|點|大)/.test(opening)) {
     hookKind = "number"; hook = "數字開場：用具體數字讓內容看起來好吸收。";
@@ -166,15 +179,13 @@ export function ruleBreakdown(post: Pick<TopPost, "text" | "post_type">): PostBr
   if (has(text, BUY)) ctas.push("導購行動呼籲");
   const interaction = ctas.length ? ctas.join("、") + "。" : "沒有明確的互動設計，可測試在結尾加入提問。";
 
-  const templates: Record<typeof hookKind, string> = {
-    question: "「你是不是也遇過＿＿＿？其實不用＿＿＿，只要掌握這＿個方法。」",
-    number: "「＿個關於＿＿＿的小技巧，第＿個最多人不知道。」",
-    news: "「＿＿＿終於來了！這次最大的不同是＿＿＿。」",
-    dialogue: "「給正在＿＿＿的你：＿＿＿。」",
-    emotion: "「沒想到＿＿＿竟然＿＿＿！」",
-    statement: "「我最近發現＿＿＿，原來＿＿＿。」",
-  };
-  const template = templates[hookKind] + (ctas.length ? "" : "結尾加上「你們會怎麼做？」");
+  // Template = this post's own opening and closing with the specifics blanked out,
+  // so the suggested copy structure always matches the original post.
+  const closing = lines.length > 1 ? lines[lines.length - 1].replace(/(\s|[@#]\S+)+$/u, "") : "";
+  const body = listLines >= 2 ? "中間條列重點" : lines.length >= 3 ? "中間分段補充細節" : "接一兩句說明或個人經驗";
+  const ending = endsWithQuestion && closing && closing !== opening ? `結尾問「${blankOut(closing)}」`
+    : endsWithQuestion ? "結尾留一個問題" : "結尾加一句提問，例如「你們會怎麼做？」";
+  const template = `開頭「${blankOut(opening)}」→ ${body} → ${ending}`;
 
   return { hook, purpose, form: formParts.join("・"), interaction, template, source: "rule_based" };
 }

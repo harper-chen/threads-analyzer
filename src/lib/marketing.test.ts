@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
-  brandFit, breakdownFor, commercialShare, contentMatrix, fitLevel, kolProfiles, parseKeywords, quadrantOf,
+  blankOut, brandFit, breakdownFor, commercialShare, contentMatrix, fitLevel, kolProfiles, parseKeywords, quadrantOf,
   ruleBreakdown, stability,
 } from "./marketing.ts";
 import type { CompareAccount } from "./compare.ts";
@@ -45,8 +45,11 @@ test("rule breakdown recognises hook, purpose and CTA", () => {
   assert.match(promo.hook, /消息開場/);
   assert.equal(promo.purpose, "促銷導購");
   assert.match(promo.interaction, /導購/);
+  assert.match(b.template, /^開頭「你是不是也＿＿＿？」/);
+  assert.match(b.template, /結尾問「你們都怎麼做？」/);
   const tagged = ruleBreakdown({ text: "面試前一晚我都會做這三件事\n你們也會這樣嗎？ @friend_4 #求職", post_type: "mixed" });
   assert.match(tagged.interaction, /結尾提問/);
+  assert.equal(tagged.template, "開頭「面試前一晚我都會做這＿件事」→ 接一兩句說明或個人經驗 → 結尾問「你們也會這樣嗎？」");
   const plain = ruleBreakdown({ text: "今天天氣很好", post_type: "text_only" });
   assert.match(plain.interaction, /沒有明確的互動設計/);
 });
@@ -59,6 +62,12 @@ test("LLM breakdown wins per post, rules fill the gaps", () => {
   assert.equal(b.hook, "LLM hook");
   assert.equal(b.tone, "輕鬆");
   assert.match(b.interaction, /沒有明確/);
+});
+
+test("blankOut keeps the post's own sentence shape", () => {
+  assert.equal(blankOut("離職前要準備的 5 份文件"), "離職前要準備的 ＿ 份文件");
+  assert.equal(blankOut("不會寫程式也能做自動化"), "不會＿＿＿也能＿＿＿");
+  assert.match(ruleBreakdown({ text: "不會寫程式也能做自動化", post_type: "text_only" }).hook, /反差開場/);
 });
 
 test("keyword helpers", () => {

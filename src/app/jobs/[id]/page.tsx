@@ -2,11 +2,18 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { BarChart, MatrixChart, ScatterChart } from "@/components/charts";
 import { QUADRANT_LABEL, breakdownFor, contentMatrix } from "@/lib/marketing";
+import { postsPerWeek } from "@/lib/compare";
 import { SOURCE_LABEL, TYPE_LABEL, fmtNum, fmtRate, fmtTime } from "@/lib/format";
 import { createClient } from "@/lib/supabase/server";
 import type { AnalysisJob, AnalysisResult, PostRow } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
+
+const BASIS_HINT: Record<string, string> = {
+  views: "以曝光數計算",
+  followers: "以粉絲數計算",
+  median: "1.0 = 帳號一般水準",
+};
 
 const SECTIONS = [
   ["overview", "總覽"],
@@ -15,13 +22,9 @@ const SECTIONS = [
   ["content", "內容主題"],
   ["matrix", "內容投資矩陣"],
   ["charts", "圖表"],
-  ["keywords", "關鍵字"],
   ["insights", "策略觀察"],
-  ["groups", "三群組分析"],
   ["recs", "策略建議"],
 ] as const;
-
-const GROUP_ORDER = ["high", "mid", "low"] as const;
 
 export default async function JobReport({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -55,7 +58,6 @@ export default async function JobReport({ params }: { params: Promise<{ id: stri
   const ov = s.overview;
   const rate = (v: number | null | undefined) => fmtRate(v, ov.engagement_basis);
   const rows = (posts ?? []) as PostRow[];
-  const groups = s.groups.groups;
   const warnings = (job.warnings ?? []).filter((w) => !(s.meta.is_mock && w.startsWith("使用 mock")));
   const isLLM = result.recommendation_source === "llm";
   const matrix = contentMatrix(s.topics?.topics);
@@ -65,13 +67,13 @@ export default async function JobReport({ params }: { params: Promise<{ id: stri
     { icon: "📝", label: "貼文數", value: fmtNum(ov.post_count), hint: `${ov.date_from} ~ ${ov.date_to}` },
     { icon: "❤️", label: "平均 like", value: fmtNum(ov.avg_likes), hint: `中位數 ${fmtNum(ov.median_likes)}` },
     { icon: "💬", label: "平均 reply", value: fmtNum(ov.avg_replies), hint: `中位數 ${fmtNum(ov.median_replies)}` },
-    { icon: "📈", label: "平均互動率", value: rate(ov.avg_engagement_rate), hint: `排除異常值 ${rate(ov.avg_engagement_rate_excl_outliers)}` },
+    { icon: "📈", label: "平均互動率", value: rate(ov.avg_engagement_rate), hint: BASIS_HINT[ov.engagement_basis] },
   ];
   const secondaryKpis = [
     { label: "平均 repost", value: fmtNum(ov.avg_reposts) },
     { label: "平均 quote", value: fmtNum(ov.avg_quotes) },
     { label: "平均曝光", value: ov.avg_views ? fmtNum(ov.avg_views) : "公開資料無" },
-    { label: "異常值貼文", value: `${s.outliers.count} 篇` },
+    { label: "每週發文數", value: `${postsPerWeek(s).toFixed(1)} 篇` },
   ];
 
   return (
@@ -173,7 +175,6 @@ export default async function JobReport({ params }: { params: Promise<{ id: stri
                       {p.url ? <a href={p.url} target="_blank" rel="noreferrer">{p.text || "（無文字）"}</a> : p.text || "（無文字）"}
                     </div>
                     <span className="muted">{p.local_time} · {TYPE_LABEL[p.post_type] ?? p.post_type}</span>
-                    {p.is_outlier && <span className="badge outlier">異常值</span>}
                   </td>
                   <td className="num">{fmtNum(p.likes)}</td>
                   <td className="num">{fmtNum(p.replies)}</td>
@@ -344,17 +345,16 @@ export default async function JobReport({ params }: { params: Promise<{ id: stri
           </div>
           <div className="card">
             <ScatterChart
-              title="文字長度 vs 互動數（紅點＝異常值）"
+              title="文字長度 vs 互動數"
               xLabel="字數"
               yLabel="like + reply + repost"
               points={rows.map((r) => ({
                 x: r.char_count,
                 y: r.likes + r.replies + r.reposts,
-                outlier: r.is_outlier,
                 label: `${r.char_count} 字 / ${r.likes + r.replies + r.reposts} 互動`,
               }))}
             />
-            <p className="muted" style={{ margin: 0 }}>Spearman 相關係數：{s.length.spearman_char_vs_interactions ?? "—"}</p>
+            <p className="muted" style={{ margin: 0 }}>字數與互動的關聯：{corrLabel(s.length.spearman_char_vs_interactions)}</p>
           </div>
           <div className="card">
             <BarChart
@@ -363,70 +363,6 @@ export default async function JobReport({ params }: { params: Promise<{ id: stri
               values={s.post_types.map((t) => t.avg_engagement_rate ?? 0)}
               format={rate}
             />
-          </div>
-        </div>
-      </section>
-
-      {/* ---------- keywords ---------- */}
-      <section id="keywords" className="section">
-        <div className="section-head">
-          <h2>常見關鍵字與 hashtag</h2>
-          <p className="muted">看哪些主題的貼文表現比帳號平常好</p>
-        </div>
-        <div className="grid2">
-          <div className="card">
-            <h3>關鍵字</h3>
-            <p className="muted small" style={{ margin: "0 0 10px" }}>
-              格式：<b>關鍵字</b> 出現篇數 · 互動倍數。倍數＝含此關鍵字貼文的互動中位數 ÷ 帳號所有貼文的互動中位數（用中位數，不受單篇爆文影響）。
-            </p>
-            <div className="legend">
-              <span><span className="dot" style={{ background: "var(--good)" }} />≥ 1.1×　表現比平常好</span>
-              <span><span className="dot" style={{ background: "var(--bad)" }} />≤ 0.9×　表現比平常差</span>
-              <span><span className="dot" style={{ background: "#cbd5e1" }} />差不多</span>
-              <span><span className="dot" style={{ background: "#cbd5e1", opacity: 0.5 }} />淡色＝少於 5 篇，僅供參考</span>
-            </div>
-            <div className="chips">
-              {s.keywords.slice(0, 15).map((k) => {
-                const tone = k.lift >= 1.1 ? "up" : k.lift <= 0.9 ? "down" : "";
-                const reliable = k.reliable ?? k.count >= 5;
-                const meaning = k.lift >= 1.1 ? `比帳號平常好 ${Math.round((k.lift - 1) * 100)}%` : k.lift <= 0.9 ? `比帳號平常差 ${Math.round((1 - k.lift) * 100)}%` : "跟帳號平常差不多";
-                return (
-                  <span
-                    key={k.keyword}
-                    className={`chip ${tone} ${reliable ? "" : "faint"}`}
-                    title={`「${k.keyword}」出現在 ${k.count} 篇貼文，互動${meaning}${reliable ? "" : "（篇數少，僅供參考）"}`}
-                  >
-                    <b>{k.keyword}</b> {k.count} 篇 · {k.lift}×
-                  </span>
-                );
-              })}
-            </div>
-          </div>
-          <div className="card">
-            <h3>Hashtag</h3>
-            <p className="muted small" style={{ margin: "0 0 10px" }}>
-              格式：<b>#hashtag</b> 出現篇數 · 互動倍數，計算方式與顏色規則同左。
-            </p>
-            {s.hashtags.length ? (
-              <div className="chips">
-                {s.hashtags.map((h) => {
-                  // older reports have no lift; fall back to the ratio of averages
-                  const lift = h.lift ?? Math.round((h.avg_engagement_rate / (ov.avg_engagement_rate || 1e-9)) * 100) / 100;
-                  const reliable = h.reliable ?? h.count >= 5;
-                  return (
-                    <span
-                      key={h.tag}
-                      className={`chip ${lift >= 1.1 ? "up" : lift <= 0.9 ? "down" : ""} ${reliable ? "" : "faint"}`}
-                      title={`${h.tag} 出現在 ${h.count} 篇貼文，平均互動率 ${rate(h.avg_engagement_rate)}${reliable ? "" : "（篇數少，僅供參考）"}`}
-                    >
-                      <b>{h.tag}</b> {h.count} 篇 · {lift}×
-                    </span>
-                  );
-                })}
-              </div>
-            ) : (
-              <p className="muted">這個帳號沒有使用 hashtag</p>
-            )}
           </div>
         </div>
       </section>
@@ -456,50 +392,6 @@ export default async function JobReport({ params }: { params: Promise<{ id: stri
             </article>
           ))}
         </div>
-      </section>
-
-      {/* ---------- groups ---------- */}
-      <section id="groups" className="section">
-        <div className="section-head">
-          <h2>三群組 NLP 分析</h2>
-          <p className="muted">依 like 與 reply 分成高／中／低互動</p>
-        </div>
-        {s.groups.skipped || !groups ? (
-          <div className="callout info"><span>ℹ️</span><div>{s.groups.reason}</div></div>
-        ) : (
-          <>
-            <details style={{ marginBottom: 12 }}>
-              <summary>分析方法說明</summary>
-              <p className="muted">{s.groups.method}</p>
-            </details>
-            <div className="grid3">
-              {GROUP_ORDER.map((g) => (
-                <div className={`card group-card ${g}`} key={g}>
-                  <h3>{groups[g].label}（{groups[g].size} 篇）</h3>
-                  <div className="stat">
-                    <div><span className="muted">平均 like</span><b>{fmtNum(groups[g].avg_likes)}</b></div>
-                    <div><span className="muted">平均 reply</span><b>{fmtNum(groups[g].avg_replies)}</b></div>
-                  </div>
-                  <p className="small" style={{ margin: "0 0 10px", color: "var(--ink-2)" }}>{groups[g].explanation}</p>
-                  <div className="chips">
-                    {groups[g].keywords.slice(0, 5).map(([k]) => <span className="chip" key={k}>{k}</span>)}
-                  </div>
-                  <details style={{ marginTop: 10 }}>
-                    <summary>代表貼文（{groups[g].representative_posts.length}）</summary>
-                    <ul>
-                      {groups[g].representative_posts.map((p) => (
-                        <li key={p.post_id}>
-                          <span className="clamp2">{p.text || "（無文字）"}</span>
-                          <span className="muted">❤️ {fmtNum(p.likes)} · 💬 {fmtNum(p.replies)}</span>
-                        </li>
-                      ))}
-                    </ul>
-                  </details>
-                </div>
-              ))}
-            </div>
-          </>
-        )}
       </section>
 
       {/* ---------- recommendations ---------- */}
@@ -536,7 +428,7 @@ export default async function JobReport({ params }: { params: Promise<{ id: stri
       <footer className="footer-note muted">
         <b>資料品質與限制：</b>原始 {s.cleaning.raw_count} 筆，移除重複 {s.cleaning.duplicates_removed} 筆、無時間 {s.cleaning.dropped_without_time} 筆，
         分析 {s.cleaning.final_count} 筆；缺值 {Object.entries(s.cleaning.missing_fields).map(([k, v]) => `${k} ${v}`).join("、") || "無"}。
-        異常值 {s.outliers.count} 篇（{s.outliers.method}）。所有發現皆為相關性，非因果。
+        所有發現皆為相關性，非因果。
       </footer>
     </>
   );
@@ -573,6 +465,12 @@ function HBarList({ items }: { items: HBarItem[] }) {
       })}
     </div>
   );
+}
+
+function corrLabel(rho: number | null): string {
+  if (rho === null || Math.abs(rho) < 0.1) return "幾乎沒有關係，字數長短不是重點";
+  const strength = Math.abs(rho) < 0.3 ? "弱" : Math.abs(rho) < 0.5 ? "中等" : "強";
+  return `${strength}${rho > 0 ? "正" : "負"}相關（${rho > 0 ? "字數越多互動越高" : "字數越少互動越高"}）`;
 }
 
 function mediaTakeaway(media: { key: string | number; label: string; count: number; median_interactions?: number | null }[]): string {
