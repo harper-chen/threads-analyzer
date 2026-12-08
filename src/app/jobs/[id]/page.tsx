@@ -16,6 +16,13 @@ const ER_DEFINITION: Record<string, string> = {
   median: "相對互動指數＝每篇加權互動 ÷ 帳號一般水準（1.0＝一般）",
 };
 
+const BAND_HYPOTHESIS: Record<string, string> = {
+  清晨: "可能是夜貓族或海外受眾較活躍的時段（推測，需驗證）。",
+  早上: "可能與通勤或上班前滑手機的習慣有關（推測，需驗證）。",
+  下午: "可能與午休或下午休息時間滑手機有關（推測，需驗證）。",
+  晚上: "可能與受眾下班後滑手機的習慣有關（推測，需驗證）。",
+};
+
 const BASIS_HINT: Record<string, string> = {
   views: "以曝光數計算",
   followers: "以粉絲數計算",
@@ -98,14 +105,49 @@ export default async function JobReport({ params }: { params: Promise<{ id: stri
       verify: lo.label === "含連結" ? "連結改放第一則留言，正文不放連結，比較 2 週互動中位數。" : "固定主題，只改變貼文類型做 A/B 比較。",
     };
   })();
+  const mostBand = [...bands].sort((a, b) => b.count - a.count)[0];
+  // questions and length, re-derived with medians (older reports used means, which one giveaway post can flip)
+  const qYes = rows.filter((r) => /[?？]/.test(r.text ?? "")).map((r) => r.replies);
+  const qNo = rows.filter((r) => !/[?？]/.test(r.text ?? "")).map((r) => r.replies);
+  const qObs = qYes.length >= 3 && qNo.length >= 3 ? (() => {
+    const a = median(qYes) ?? 0, b = median(qNo) ?? 0;
+    const strong = b > 0 ? a / b >= 1.1 : a > 0;
+    return {
+      strong,
+      title: strong ? "帶問句的貼文留言數較多" : a < b * 0.9 ? "帶問句沒有帶來更多留言" : "帶不帶問句，留言數差不多",
+      evidence: `每篇留言中位數：含問句 ${qYes.length} 篇 ${fmtNum(a)} 則，未含問句 ${qNo.length} 篇 ${fmtNum(b)} 則。`,
+    };
+  })() : null;
+  const LEN = [[0, 30, "≤30 字"], [31, 80, "31–80 字"], [81, 150, "81–150 字"], [151, 1e9, ">150 字"]] as const;
+  const lenStats = LEN.map(([lo, hi, label]) => {
+    const vals = rows.filter((r) => r.char_count >= lo && r.char_count <= hi).map((r) => interactions(r));
+    return { label, n: vals.length, med: median(vals) };
+  }).filter((b) => b.n >= 3 && b.med !== null);
+  const lenObs = lenStats.length >= 2 && overallMedian ? (() => {
+    const best = [...lenStats].sort((a, b) => (b.med ?? 0) - (a.med ?? 0))[0];
+    const lift = (best.med ?? 0) / overallMedian;
+    const strong = lift >= 1.1;
+    return {
+      strong,
+      title: strong ? `${best.label}的貼文表現最好` : "篇幅長短對互動影響不大",
+      evidence: `${best.label} 共 ${best.n} 篇，每篇互動中位數 ${fmtNum(Math.round(best.med ?? 0))}，是帳號一般水準的 ${lift.toFixed(2)}×；${corrLabel(s.length.spearman_char_vs_interactions)}。`,
+    };
+  })() : null;
   const observations = s.observations
     .filter((o) => o.id !== "keywords" && (o.id !== "post_type" || typeObs !== null))
     .map((o) => (o.id === "post_type" && typeObs ? { ...o, ...typeObs } : o))
+    .map((o) => (o.id === "questions" && qObs ? { ...o, ...qObs } : o.id === "length" && lenObs ? { ...o, ...lenObs } : o))
     .map((o) => ({ ...o, title: plainText(o.title), evidence: plainText(o.evidence), hypothesis: plainText(o.hypothesis), verify: plainText(o.verify) }))
     .map((o) =>
       o.id === "time_band"
         ? best
-          ? { ...o, strong: true, title: `${best.label} 發文的互動表現最好`, evidence: bandTakeaway(bands) }
+          ? {
+              ...o, strong: true, title: `${best.label} 發文的互動表現最好`, evidence: bandTakeaway(bands),
+              hypothesis: BAND_HYPOTHESIS[best.label.split(" ")[0]] ?? "可能與受眾的上網時段有關（推測，需驗證）。",
+              verify: mostBand && mostBand.label !== best.label
+                ? `接下來 2 週，同類型內容各在 ${best.label} 與 ${mostBand.label} 發 4 篇，比較每篇互動中位數。`
+                : `接下來 2 週，把同類型內容分別排在 ${best.label} 與其他時段各 4 篇，比較每篇互動中位數。`,
+            }
           : {
               ...o, strong: false, title: "各時段互動差異不大（<10%），時段不是主要因素", evidence: bandTakeaway(bands),
               hypothesis: "受眾在各時段的反應相近，題材與內容形式對互動的影響可能更大（推測）。",

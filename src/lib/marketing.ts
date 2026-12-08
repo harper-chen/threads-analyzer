@@ -114,7 +114,7 @@ const has = (text: string, words: string[]) => words.some((w) => text.includes(w
 
 const KNOWLEDGE = ["方法", "技巧", "教學", "整理", "步驟", "原因", "為什麼", "秘訣", "攻略", "懶人包", "注意", "建議", "知識"];
 const PROMO = ["優惠", "折扣", "限時", "下單", "購買", "團購", "開賣", "特價", "免運", "折扣碼", "買一送一", "預購"];
-const NEWS = ["新品", "上市", "活動", "公告", "登場", "開幕", "聯名", "抽獎"];
+const NEWS = ["新品", "上市", "活動", "公告", "登場", "開幕", "聯名", "抽獎", "快訊", "預告", "首映", "上映", "確定", "官方", "釋出", "曝光"];
 const INVITE = ["留言", "告訴我", "分享", "tag", "標記", "你們呢", "大家呢", "投票", "選哪"];
 const BUY = ["連結", "點擊", "下單", "購買", "折扣碼", "私訊", "官網", "前往"];
 
@@ -126,7 +126,7 @@ export function firstSentence(text: string): string {
 
 /** Blank out the replaceable specifics of a sentence (numbers, "不會X也能Y" contrasts, quoted names). */
 export function blankOut(sentence: string): string {
-  let t = sentence.trim().replace(/(\s*[@#][^\s@#]+)+$/u, "").replace(/[@#][^\s@#]+/gu, "＿＿＿").trim();
+  let t = sentence.trim().replace(/(\s*[@#][^\s@#，。！？!?、《》「」『』()（）]+)+$/u, "").replace(/[@#][^\s@#，。！？!?、《》「」『』()（）]+/gu, "＿＿＿").trim();
   t = t.replace(/\d+(\.\d+)?/g, "＿");
   t = t.replace(/[一二三四五六七八九十兩]+(?=\s*(個|種|招|件|步|點|份|天|年|次|款|樣|週|分鐘|小時))/g, "＿");
   t = t.replace(/^不(會|用|需要|必)(.+?)也(能|可以|會)(.+?)([。！!？?]?)$/u, "不$1＿＿＿也$3＿＿＿$5");
