@@ -17,13 +17,13 @@ export const ACCOUNT_COLORS = ["#1f5c4a", "#c08a2e", "#44607a", "#b5452f"]; // g
 /** Effects smaller than this are treated as "no real difference" (same rule as the single-account report). */
 export const MIN_EFFECT = 0.1;
 
-const avgInteractions = (s: Summary) =>
-  s.overview.avg_likes + s.overview.avg_replies + s.overview.avg_reposts + s.overview.avg_quotes;
+/** A typical post's likes + replies (medians), so one viral post cannot inflate it. */
+const typicalInteractions = (s: Summary) => (s.overview.median_likes ?? 0) + (s.overview.median_replies ?? 0);
 
-/** Average interactions per post per 1,000 followers — the size-neutral way to compare accounts. */
+/** Typical interactions per post per 1,000 followers — size-neutral and robust to viral posts. */
 export function per1kFollowers(s: Summary): number | null {
   const f = s.overview.follower_count;
-  return f && f > 0 ? (avgInteractions(s) / f) * 1000 : null;
+  return f && f > 0 ? (typicalInteractions(s) / f) * 1000 : null;
 }
 
 /** Replies per 100 likes: how much a post sparks conversation rather than a passive like. */
@@ -53,7 +53,7 @@ export interface Metric {
 }
 
 export const METRICS: Metric[] = [
-  { key: "per1k", label: "每千粉絲互動數", hint: "（按讚＋留言＋轉發＋引用）÷ 粉絲數 × 1000，排除帳號大小的影響", get: per1kFollowers, better: "high", format: "dec" },
+  { key: "per1k", label: "每千粉絲互動數", hint: "（每篇按讚＋留言的中位數）÷ 粉絲數 × 1000，排除帳號大小與爆文的影響", get: per1kFollowers, better: "high", format: "dec" },
   { key: "median_likes", label: "每篇按讚（中位數）", hint: "一般貼文的表現，不受單篇爆文影響", get: (s) => s.overview.median_likes, better: "high", format: "num" },
   { key: "median_replies", label: "每篇留言（中位數）", get: (s) => s.overview.median_replies, better: "high", format: "num" },
   { key: "avg_likes", label: "平均按讚", hint: "含爆文；與中位數差很多代表表現不平均", get: (s) => s.overview.avg_likes, better: "high", format: "num" },
@@ -202,7 +202,7 @@ export function buildConclusions(accounts: CompareAccount[]): Conclusion[] {
     out.push({
       id: "per1k",
       title: r - 1 >= MIN_EFFECT ? `@${eng.top.a.username} 的內容效率最高` : "各帳號的內容效率差不多",
-      evidence: `每千粉絲平均互動 ${eng.top.v.toFixed(1)}，比 @${eng.last.a.username}（${eng.last.v.toFixed(1)}）${times(r)}${closeCall(eng)}。這個指標已排除帳號大小的影響。`,
+      evidence: `一般貼文每千粉絲互動 ${eng.top.v.toFixed(1)}，比 @${eng.last.a.username}（${eng.last.v.toFixed(1)}）${times(r)}${closeCall(eng)}。這個指標用中位數計算，已排除帳號大小與爆文的影響。`,
       hypothesis: "可能是內容與受眾的契合度較高，或粉絲黏著度較好；也可能是粉絲數較少的帳號天生互動率較高（小帳號效應）。",
       verify: `檢視 @${eng.top.a.username} 互動最高的貼文主題與格式，選 1–2 種在其他帳號複製測試 2 週，比較每千粉絲互動是否提升。`,
       strong: r - 1 >= MIN_EFFECT,
@@ -236,19 +236,25 @@ export function buildConclusions(accounts: CompareAccount[]): Conclusion[] {
     });
   }
 
-  // 3. frequency vs per-post performance
+  // 3. frequency vs per-post performance (per 1k followers when possible, so account size does not decide it)
   const freq = leaderAndRest(accounts, postsPerWeek);
   if (freq) {
     const r = ratio(freq.top.v, freq.last.v);
-    const topMedian = freq.top.a.summary.overview.median_likes;
-    const lastMedian = freq.last.a.summary.overview.median_likes;
-    const tradeOff = topMedian < lastMedian;
+    const perf = (s: Summary) => per1kFollowers(s) ?? s.overview.median_likes;
+    const sized = per1kFollowers(freq.top.a.summary) !== null && per1kFollowers(freq.last.a.summary) !== null;
+    const topPerf = perf(freq.top.a.summary);
+    const lastPerf = perf(freq.last.a.summary);
+    const gap = Math.abs(topPerf - lastPerf) / Math.max(Math.abs(lastPerf), 1e-9);
+    const perfWord = sized ? "每千粉絲互動" : "每篇按讚中位數";
+    const fmt = (v: number) => (sized ? v.toFixed(1) : v.toLocaleString("zh-TW"));
+    const title = r - 1 < MIN_EFFECT ? "各帳號的發文頻率差不多"
+      : gap < MIN_EFFECT ? `@${freq.top.a.username} 發得最勤，單篇表現和其他帳號差不多`
+      : topPerf < lastPerf ? `@${freq.top.a.username} 發得最勤，但單篇表現較低` : `@${freq.top.a.username} 發得最勤，單篇表現也比較好`;
     out.push({
       id: "frequency",
-      title: r - 1 < MIN_EFFECT ? "各帳號的發文頻率差不多"
-        : tradeOff ? `@${freq.top.a.username} 發得最勤，但單篇表現較低` : `@${freq.top.a.username} 發得最勤，單篇表現也沒有被稀釋`,
-      evidence: `每週約 ${freq.top.v.toFixed(1)} 篇，@${freq.last.a.username} 約 ${freq.last.v.toFixed(1)} 篇（${times(r)}）；每篇按讚中位數分別為 ${topMedian.toLocaleString("zh-TW")} 與 ${lastMedian.toLocaleString("zh-TW")}。`,
-      hypothesis: tradeOff
+      title,
+      evidence: `每週約 ${freq.top.v.toFixed(1)} 篇，@${freq.last.a.username} 約 ${freq.last.v.toFixed(1)} 篇（${times(r)}）；${perfWord}分別為 ${fmt(topPerf)} 與 ${fmt(lastPerf)}。`,
+      hypothesis: topPerf < lastPerf && gap >= MIN_EFFECT
         ? "高頻發文可能讓單篇觸及被分散，或內容品質較不平均。"
         : "受眾對高頻內容接受度高，頻率可能不是目前的瓶頸。",
       verify: "固定其他條件，將發文頻率調整 ±30% 維持 2 週，觀察每週總互動與單篇中位數的變化。",

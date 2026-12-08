@@ -28,7 +28,7 @@ const acc = (username: string, s: Summary): CompareAccount => ({ jobId: username
 
 test("size-neutral and conversation metrics", () => {
   const s = summary({});
-  assert.equal(per1kFollowers(s), 12); // (100+10+5+5)/10000*1000
+  assert.equal(per1kFollowers(s), 8.8); // (median likes 80 + median replies 8)/10000*1000
   assert.equal(repliesPer100Likes(s), 10);
   assert.equal(per1kFollowers(summary({ follower_count: null })), null);
   assert.equal(postsPerWeek(s), 12.5); // 50 posts over 28 days
@@ -54,7 +54,7 @@ test("baseline warnings flag unfair comparisons", () => {
 
 test("content strategy helpers", () => {
   const s = summary({});
-  assert.equal(bestType(s)?.label, "純文字");
+  assert.equal(bestType(s)?.label, "無連結／標籤");
   const h = hourProfile(s);
   assert.equal(h.peakHour, 21);
   assert.equal(h.counts.reduce((a, b) => a + b, 0), 8);

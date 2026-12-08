@@ -16,7 +16,7 @@ export const SOURCE_LABEL: Record<string, string> = {
 };
 
 export const TYPE_LABEL: Record<string, string> = {
-  text_only: "純文字",
+  text_only: "無連結／標籤",
   with_link: "含連結",
   with_hashtag: "含 hashtag",
   with_mention: "含標記（@）",

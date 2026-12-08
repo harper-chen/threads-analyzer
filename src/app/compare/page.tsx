@@ -1,10 +1,11 @@
 import Link from "next/link";
 import AccountPicker from "./AccountPicker";
 import {
-  ACCOUNT_COLORS, METRICS, baselineWarnings, bestTimeLabel, bestType, buildConclusions, formatValue, hourLabel, hourProfile,
+  ACCOUNT_COLORS, METRICS, baselineWarnings, bestTimeLabel, buildConclusions, formatValue, hourLabel, hourProfile,
   spanDays, typeShares, winners, type CompareAccount,
 } from "@/lib/compare";
-import { SOURCE_LABEL, fmtNum } from "@/lib/format";
+import { SOURCE_LABEL, TYPE_LABEL, fmtNum } from "@/lib/format";
+import { interactions, median } from "@/lib/timing";
 import { fitLevel, kolProfiles, parseKeywords, stabilityLevel } from "@/lib/marketing";
 import { createClient } from "@/lib/supabase/server";
 import type { AnalysisResult } from "@/lib/types";
@@ -80,9 +81,9 @@ export default async function Compare({ searchParams }: { searchParams: Promise<
   // and median-based posting times need the per-post numbers
   const { data: postRows } = await supabase
     .from("posts")
-    .select("job_id,text,published_at,likes,replies,reposts,quotes")
+    .select("job_id,text,published_at,likes,replies,reposts,quotes,post_type")
     .in("job_id", accounts.map((a) => a.jobId));
-  type PostLite = { job_id: string; text: string | null; published_at: string; likes: number; replies: number; reposts: number; quotes: number };
+  type PostLite = { job_id: string; text: string | null; published_at: string; likes: number; replies: number; reposts: number; quotes: number; post_type: string };
   const textsByJob: Record<string, string[]> = {};
   for (const p of (postRows ?? []) as PostLite[]) {
     (textsByJob[p.job_id] ??= []).push(p.text ?? "");
@@ -305,7 +306,7 @@ export default async function Compare({ searchParams }: { searchParams: Promise<
           <div className="stack-rows">
             {accounts.map((a, i) => {
               const shares = typeShares(a.summary);
-              const best = bestType(a.summary);
+              const best = bestTypeByMedian(((postRows ?? []) as PostLite[]).filter((p) => p.job_id === a.jobId));
               return (
                 <div key={a.jobId} className="stack-row">
                   <span className="stack-name"><span className="dot" style={{ background: colors[i] }} />@{a.username}</span>
@@ -320,7 +321,7 @@ export default async function Compare({ searchParams }: { searchParams: Promise<
                       </span>
                     ))}
                   </div>
-                  <span className="muted small stack-best">{best ? `互動最高：${best.label}` : "各類型都不到 3 篇"}</span>
+                  <span className="muted small stack-best">{best}</span>
                 </div>
               );
             })}
@@ -402,6 +403,20 @@ function HourRow({ name, color, counts, max }: { name: string; color: string; co
       ))}
     </>
   );
+}
+
+/** Post type with the best median interactions (≥3 posts and ≥10% above the account's usual). */
+function bestTypeByMedian(posts: { post_type: string; likes: number; replies: number; reposts: number; quotes: number; published_at: string }[]): string {
+  const overall = median(posts.map((p) => interactions(p))) || 0;
+  const byType = Object.entries(TYPE_LABEL)
+    .map(([key, label]) => {
+      const vals = posts.filter((p) => p.post_type === key).map((p) => interactions(p));
+      return { label, n: vals.length, med: median(vals) ?? 0 };
+    })
+    .filter((t) => t.n >= 3)
+    .sort((a, b) => b.med - a.med);
+  if (!byType.length) return "各類型都不到 3 篇";
+  return overall && byType[0].med >= overall * 1.1 ? `互動最高：${byType[0].label}（中位數）` : "各類型互動差不多";
 }
 
 function StartPicker({ options, selected }: { options: { id: string; username: string; label: string }[]; selected: { id: string; username: string }[] }) {

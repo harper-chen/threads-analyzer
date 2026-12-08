@@ -93,31 +93,21 @@ def build_observations(summary: dict[str, Any], rows: list[dict[str, Any]]) -> l
     # 4. post type
     types = [t for t in summary["post_types"] if t["count"] >= MIN_N]
     if len(types) >= 2:
-        best = max(types, key=lambda t: t["avg_engagement_rate"])
-        worst = min(types, key=lambda t: t["avg_engagement_rate"])
-        strong = _rel(best["avg_engagement_rate"], worst["avg_engagement_rate"]) >= 2 * MIN_EFFECT
+        # medians of the posts themselves: one viral post must not decide the "best" type
+        med_by = {t["key"]: median(r["engagement_rate"] for r in rows if r["post_type"] == t["key"]) for t in types}
+        med_base = median(r["engagement_rate"] for r in rows)
+        best = max(types, key=lambda t: med_by[t["key"]])
+        worst = min(types, key=lambda t: med_by[t["key"]])
+        strong = _rel(med_by[best["key"]], med_by[worst["key"]]) >= 2 * MIN_EFFECT
         obs.append({
-            "id": "post_type", "strong": strong, "title": f"「{TYPE_LABELS[best['key']]}」貼文互動最好，「{TYPE_LABELS[worst['key']]}」最差",
-            "evidence": f"{TYPE_LABELS[best['key']]} {best['count']} 篇（{_pct(best['avg_engagement_rate'], base)}），"
-                        f"{TYPE_LABELS[worst['key']]} {worst['count']} 篇（{_pct(worst['avg_engagement_rate'], base)}）。",
+            "id": "post_type", "strong": strong,
+            "title": f"「{TYPE_LABELS[best['key']]}」貼文互動最好，「{TYPE_LABELS[worst['key']]}」最差" if strong else "各貼文類型的互動差異不大",
+            "evidence": f"互動率中位數：{TYPE_LABELS[best['key']]} {best['count']} 篇（{_pct(med_by[best['key']], med_base)}），"
+                        f"{TYPE_LABELS[worst['key']]} {worst['count']} 篇（{_pct(med_by[worst['key']], med_base)}）。",
             "kind": "observation",
             "hypothesis": "外部連結可能把讀者帶離 Threads，或被演算法降低觸及（推測）。" if worst["key"] == "with_link" else "類型差異可能與主題混在一起，需控制主題再比較（推測）。",
             "verify": "連結改放第一則留言，正文保持純文字，比較 2 週互動率。" if worst["key"] == "with_link" else "固定主題，只改變貼文類型做 A/B 比較。",
             "data": {"best": best["key"], "worst": worst["key"]},
-        })
-
-    # 5. keywords
-    kws = [k for k in summary["keywords"] if k["count"] >= MIN_N]
-    if len(kws) >= 3:
-        hi = max(kws, key=lambda k: k["lift"])
-        lo = min(kws, key=lambda k: k["lift"])
-        obs.append({
-            "id": "keywords", "strong": hi["lift"] >= 1 + MIN_EFFECT, "title": f"提到「{hi['keyword']}」的貼文互動較高",
-            "evidence": f"「{hi['keyword']}」出現在 {hi['count']} 篇，互動（中位數）為帳號整體中位數的 {hi['lift']} 倍；「{lo['keyword']}」{lo['count']} 篇只有 {lo['lift']} 倍。",
-            "kind": "observation",
-            "hypothesis": "此主題可能更貼近受眾需求（推測，關鍵詞為雙字切分，需人工確認語意）。",
-            "verify": "下個月把該主題比例提高到 30%，觀察整體互動率是否上升。",
-            "data": {"high": hi["keyword"], "low": lo["keyword"]},
         })
 
     # 6. content topics (median interactions, robust to viral posts)

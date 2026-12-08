@@ -81,7 +81,26 @@ export default async function JobReport({ params }: { params: Promise<{ id: stri
   // Older reports picked the "best time" by mean engagement, which one viral post can hijack.
   // Re-derive it from the posts (median, ≥3 posts) so every section of the page agrees.
   const best = bestBand(bands);
+  // post-type comparison by median (older reports used means, which one viral post can flip)
+  const typeEligible = typeMedians.filter((t) => t.count >= 3 && t.median !== null);
+  const overallMedian = median(rows.map((r) => interactions(r))) || 0;
+  const typeObs = (() => {
+    if (typeEligible.length < 2 || !overallMedian) return null;
+    const sorted = [...typeEligible].sort((a, b) => (b.median ?? 0) - (a.median ?? 0));
+    const hi = sorted[0], lo = sorted[sorted.length - 1];
+    const pct = (v: number | null) => `${Math.round(((v ?? 0) / overallMedian - 1) * 100) >= 0 ? "+" : ""}${Math.round(((v ?? 0) / overallMedian - 1) * 100)}%`;
+    const strong = (hi.median ?? 0) >= (lo.median ?? 0) * 1.2;
+    return {
+      title: strong ? `「${hi.label}」貼文互動最好，「${lo.label}」最差` : "各貼文類型的互動差異不大",
+      evidence: `每篇互動中位數：${hi.label} ${hi.count} 篇（${pct(hi.median)}），${lo.label} ${lo.count} 篇（${pct(lo.median)}）；只比較 ≥3 篇的類型。`,
+      strong,
+      hypothesis: lo.label === "含連結" ? "外部連結可能把讀者帶離 Threads，或被演算法降低觸及（推測）。" : "類型差異可能與主題混在一起，需控制主題再比較（推測）。",
+      verify: lo.label === "含連結" ? "連結改放第一則留言，正文不放連結，比較 2 週互動中位數。" : "固定主題，只改變貼文類型做 A/B 比較。",
+    };
+  })();
   const observations = s.observations
+    .filter((o) => o.id !== "keywords" && (o.id !== "post_type" || typeObs !== null))
+    .map((o) => (o.id === "post_type" && typeObs ? { ...o, ...typeObs } : o))
     .map((o) => ({ ...o, title: plainText(o.title), evidence: plainText(o.evidence), hypothesis: plainText(o.hypothesis), verify: plainText(o.verify) }))
     .map((o) =>
       o.id === "time_band"
@@ -472,7 +491,7 @@ export default async function JobReport({ params }: { params: Promise<{ id: stri
       {/* ---------- data quality ---------- */}
       <footer className="footer-note muted">
         <b>資料品質與限制：</b>原始 {s.cleaning.raw_count} 筆，移除重複 {s.cleaning.duplicates_removed} 筆、無時間 {s.cleaning.dropped_without_time} 筆，
-        分析 {s.cleaning.final_count} 筆；缺值 {Object.entries(s.cleaning.missing_fields).map(([k, v]) => `${k} ${v}`).join("、") || "無"}。
+        分析 {s.cleaning.analyzed_count ?? s.cleaning.final_count} 筆；缺值 {Object.entries(s.cleaning.missing_fields).map(([k, v]) => `${k} ${v}`).join("、") || "無"}。
         所有發現皆為相關性，非因果。
       </footer>
     </>

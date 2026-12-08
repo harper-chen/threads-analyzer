@@ -17,7 +17,7 @@ ER_DEFINITIONS = {
     "median": "相對互動指數 = 加權互動 ÷ 該帳號加權互動中位數（無曝光數與粉絲數；1.0 = 一般水準）",
 }
 LENGTH_BUCKETS = [(0, 30, "≤30 字"), (31, 80, "31–80 字"), (81, 150, "81–150 字"), (151, 10**9, ">150 字")]
-TYPE_LABELS = {"text_only": "純文字", "with_link": "含連結", "with_hashtag": "含 hashtag", "with_mention": "含標記（@）", "mixed": "混合"}
+TYPE_LABELS = {"text_only": "無連結／標籤", "with_link": "含連結", "with_hashtag": "含 hashtag", "with_mention": "含標記（@）", "mixed": "混合"}
 
 
 def weighted(row: dict[str, Any]) -> int:

@@ -126,7 +126,7 @@ export function firstSentence(text: string): string {
 
 /** Blank out the replaceable specifics of a sentence (numbers, "不會X也能Y" contrasts, quoted names). */
 export function blankOut(sentence: string): string {
-  let t = sentence.trim().replace(/[@#]\S+/gu, "").trim();
+  let t = sentence.trim().replace(/(\s*[@#][^\s@#]+)+$/u, "").replace(/[@#][^\s@#]+/gu, "＿＿＿").trim();
   t = t.replace(/\d+(\.\d+)?/g, "＿");
   t = t.replace(/[一二三四五六七八九十兩]+(?=\s*(個|種|招|件|步|點|份|天|年|次|款|樣|週|分鐘|小時))/g, "＿");
   t = t.replace(/^不(會|用|需要|必)(.+?)也(能|可以|會)(.+?)([。！!？?]?)$/u, "不$1＿＿＿也$3＿＿＿$5");
