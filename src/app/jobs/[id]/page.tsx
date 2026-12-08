@@ -104,7 +104,13 @@ export default async function JobReport({ params }: { params: Promise<{ id: stri
     .map((o) => ({ ...o, title: plainText(o.title), evidence: plainText(o.evidence), hypothesis: plainText(o.hypothesis), verify: plainText(o.verify) }))
     .map((o) =>
       o.id === "time_band"
-        ? { ...o, strong: best !== null, title: best ? `${best.label} 發文的互動表現最好` : "各時段互動差異不大（<10%），時段不是主要因素", evidence: bandTakeaway(bands) }
+        ? best
+          ? { ...o, strong: true, title: `${best.label} 發文的互動表現最好`, evidence: bandTakeaway(bands) }
+          : {
+              ...o, strong: false, title: "各時段互動差異不大（<10%），時段不是主要因素", evidence: bandTakeaway(bands),
+              hypothesis: "受眾在各時段的反應相近，題材與內容形式對互動的影響可能更大（推測）。",
+              verify: "維持目前的發文排程，先把資源放在題材與形式的測試；累積更多貼文後再重新比較時段。",
+            }
         : o,
     );
   const recommendations = result.recommendations.map((r) => ({ ...r, title: plainText(r.title), rationale: plainText(r.rationale), verify: plainText(r.verify) })).flatMap((r) => {
